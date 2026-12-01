@@ -6,6 +6,7 @@ Errors are the classes of sillycation.domain.errors; repository failures propaga
 
 from datetime import date as Date
 
+from sillycation.application.lookups import get_trip
 from sillycation.application.ports.repositories import EpisodeRepository, TripRepository
 from sillycation.domain.episode import Episode
 from sillycation.domain.errors import (
@@ -16,14 +17,7 @@ from sillycation.domain.errors import (
     NotFound,
 )
 from sillycation.domain.identifiers import EpisodeId, TripId, UserId
-from sillycation.domain.trip import Participant, Trip, TripStatus
-
-
-def _get_trip(trips: TripRepository, trip_id: TripId) -> Trip:
-    trip = trips.get_by_id(trip_id)
-    if trip is None:
-        raise NotFound("Trip not found")
-    return trip
+from sillycation.domain.trip import Trip, TripStatus
 
 
 def _get_episode(episodes: EpisodeRepository, episode_id: EpisodeId) -> Episode:
@@ -39,12 +33,12 @@ def _require_active(trip: Trip) -> None:
 
 
 def _require_participant(trip: Trip, user_id: UserId) -> None:
-    if Participant(trip.id, user_id) not in trip.participants:
+    if not trip.is_participant(user_id):
         raise NotAuthorized("User must be a participant of this Trip")
 
 
 def _require_protagonist(trip: Trip, protagonist_id: UserId) -> None:
-    if Participant(trip.id, protagonist_id) not in trip.participants:
+    if not trip.is_participant(protagonist_id):
         raise InvalidData("Protagonist must be a participant of this Trip")
 
 
@@ -75,7 +69,7 @@ class CreateEpisode:
         """
         if self._episodes.get_by_id(episode_id) is not None:
             raise Duplicate("Episode identity already exists")
-        trip = _get_trip(self._trips, trip_id)
+        trip = get_trip(self._trips, trip_id)
         _require_active(trip)
         _require_participant(trip, author_id)
         _require_protagonist(trip, protagonist_id)
@@ -103,7 +97,7 @@ class EditEpisode:
     ) -> Episode:
         """Replace draft fields; author authorization and DRAFT belong to Episode."""
         episode = _get_episode(self._episodes, episode_id)
-        trip = _get_trip(self._trips, episode.trip_id)
+        trip = get_trip(self._trips, episode.trip_id)
         _require_active(trip)
         _require_protagonist(trip, protagonist_id)
         _require_date(trip, date)
@@ -129,7 +123,7 @@ class DeleteEpisode:
         These preliminary checks do not provide concurrency guarantees.
         """
         episode = _get_episode(self._episodes, episode_id)
-        trip = _get_trip(self._trips, episode.trip_id)
+        trip = get_trip(self._trips, episode.trip_id)
         _require_active(trip)
         episode.ensure_deletable(requested_by=requested_by)
         self._episodes.delete(episode.id)
@@ -143,6 +137,6 @@ class SubmitEpisode:
     def execute(self, *, episode_id: EpisodeId, requested_by: UserId) -> Episode:
         """Submit using the owning Trip's current status; the domain opens voting."""
         episode = _get_episode(self._episodes, episode_id)
-        trip = _get_trip(self._trips, episode.trip_id)
+        trip = get_trip(self._trips, episode.trip_id)
         episode.submit(requested_by=requested_by, trip_status=trip.status)
         return self._episodes.save(episode)

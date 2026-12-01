@@ -7,7 +7,7 @@ from typing import Iterable, Optional
 from sillycation.domain.episode import Episode, EpisodeStatus
 from sillycation.domain.errors import InvalidData
 from sillycation.domain.identifiers import UserId
-from sillycation.domain.trip import Participant, Trip, TripStatus
+from sillycation.domain.trip import Trip, TripStatus
 from sillycation.domain.value_objects import TripPeriod
 
 
@@ -26,7 +26,7 @@ class TripConflictService:
         """
         return any(
             trip.status in (TripStatus.PLANNED, TripStatus.ACTIVE)
-            and Participant(trip.id, user_id) in trip.participants
+            and trip.is_participant(user_id)
             and trip_period.overlaps(trip.period)
             for trip in existing_trips
         )

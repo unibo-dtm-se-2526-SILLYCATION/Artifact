@@ -290,12 +290,21 @@ def test_command_integrity_error_rolls_back_replaced_trip_children(
     commands = commands_for(engine)
     seed_users(commands)
     seed_trip(commands, active=False)
+    seed_trip(commands, key="other", creator=SECOND, members=(), active=False)
+    used_id = JoinRequestId("used-request")
+    commands.request_join_trip(
+        invitation_code=InvitationCode("code-other"),
+        request_id=used_id,
+        user_id=FIRST,
+    )
     before = snapshot(engine)
+    # A Trip only knows its own requests: the database finds the reused identity
+    # after the Trip's stored rows have already been deleted for replacement.
     with pytest.raises(IntegrityError):
         commands.request_join_trip(
             invitation_code=InvitationCode("code-trip"),
-            request_id=JoinRequestId("bad-request"),
-            user_id=UserId("missing"),
+            request_id=used_id,
+            user_id=FIRST,
         )
     assert snapshot(engine) == before
     joined = commands.request_join_trip(

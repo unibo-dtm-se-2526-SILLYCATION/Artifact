@@ -72,6 +72,27 @@ def test_invalid_dates_are_rejected_by_trip_period():
         )
 
 
+@pytest.mark.parametrize("name", [None, "", "   "])
+def test_name_cannot_be_missing_or_blank(name):
+    with pytest.raises(InvalidData, match="name"):
+        Trip(
+            TripId("trip"),
+            name,
+            CREATOR,
+            TripPeriod(START, END),
+            InvitationCode("invite"),
+        )
+
+
+def test_only_approved_users_are_participants(trip):
+    request = trip.request_to_join(JoinRequestId("request"), GUEST)
+    assert trip.is_participant(CREATOR)
+    assert not trip.is_participant(GUEST)
+
+    trip.approve_join_request(request.id, requested_by=CREATOR)
+    assert trip.is_participant(GUEST)
+
+
 def test_participant_identity_is_user_and_trip():
     participant = Participant(TripId("trip-1"), CREATOR)
     assert participant == Participant(TripId("trip-1"), UserId("creator"))
