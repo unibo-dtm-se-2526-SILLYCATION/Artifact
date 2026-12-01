@@ -1,5 +1,6 @@
 """Voting orchestration; Episode owns eligibility checks, completion and score."""
 
+from sillycation.application.lookups import get_trip
 from sillycation.application.ports.repositories import EpisodeRepository, TripRepository
 from sillycation.domain.episode import Episode
 from sillycation.domain.errors import NotFound
@@ -24,9 +25,7 @@ class CastVote:
         episode = self._episodes.get_by_id(episode_id)
         if episode is None:
             raise NotFound("Episode not found")
-        trip = self._trips.get_by_id(episode.trip_id)
-        if trip is None:
-            raise NotFound("Trip not found")
+        trip = get_trip(self._trips, episode.trip_id)
         eligible_voters = {
             participant.user_id
             for participant in trip.participants

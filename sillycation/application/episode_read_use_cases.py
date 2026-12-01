@@ -5,9 +5,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional, Sequence
 
+from sillycation.application.lookups import get_trip
 from sillycation.application.ports.repositories import EpisodeRepository, TripRepository
 from sillycation.domain.episode import Episode, EpisodeStatus
-from sillycation.domain.errors import NotAuthorized, NotFound
+from sillycation.domain.errors import NotAuthorized
 from sillycation.domain.identifiers import EpisodeId, TripId, UserId
 from sillycation.domain.services import RankingEntry, RankingService
 from sillycation.domain.trip import Participant, Trip, TripStatus
@@ -51,10 +52,8 @@ def _load(
     trip_id: TripId,
     requested_by: UserId,
 ) -> tuple[Trip, tuple[Episode, ...]]:
-    trip = trips.get_by_id(trip_id)
-    if trip is None:
-        raise NotFound("Trip not found")
-    if Participant(trip.id, requested_by) not in trip.participants:
+    trip = get_trip(trips, trip_id)
+    if not trip.is_participant(requested_by):
         raise NotAuthorized("Only Trip participants may access these data")
     return trip, tuple(
         episode

@@ -46,6 +46,7 @@ DAY = date(2026, 11, 10)
 CREATOR = UserId("creator")
 MEMBER = UserId("member")
 APPLICANT = UserId("applicant")
+NEW_APPLICANT = UserId("new-applicant")
 NEW_TRIP = TripId("generated-trip")
 NEW_REQUEST = JoinRequestId("generated-request")
 NEW_CODE = InvitationCode("GENERATED")
@@ -93,7 +94,7 @@ def data():
     users = Mock(spec=UserRepository)
     users.get_by_id.side_effect = lambda identity: (
         User(identity, identity.value, identity.value + "@example.org", "hash")
-        if identity in (CREATOR, MEMBER, APPLICANT)
+        if identity in (CREATOR, MEMBER, APPLICANT, NEW_APPLICANT)
         else None
     )
     episodes = Mock(spec=EpisodeRepository)
@@ -504,7 +505,7 @@ def test_join_request_is_rejected_after_planned_state(data, status) -> None:
     if status is TripStatus.ARCHIVED:
         trip.archive(requested_by=CREATOR)
     before = (trip.participants, trip.join_requests)
-    with TestClient(internal_app(data, UserId("new-applicant"))) as client:
+    with TestClient(internal_app(data, NEW_APPLICANT)) as client:
         response = client.post(
             "/api/v1/join-requests", json={"invitation_code": "CODE"}
         )
@@ -518,7 +519,7 @@ def test_join_request_is_rejected_after_planned_state(data, status) -> None:
 @pytest.mark.parametrize("active_conflict", [False, True])
 def test_join_request_with_overlapping_trip_is_rejected(data, active_conflict) -> None:
     trip, trips, _, _, _ = data
-    applicant = UserId("new-applicant")
+    applicant = NEW_APPLICANT
     conflict = Trip(
         TripId("conflict"), "Conflict", applicant, trip.period, InvitationCode("OTHER")
     )

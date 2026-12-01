@@ -91,7 +91,10 @@ class MemoryTrips:
 
 class MemoryUsers:
     def __init__(self) -> None:
-        self.users = {CREATOR: User(CREATOR, "Creator", "creator@example.org", "hash")}
+        self.users = {
+            CREATOR: User(CREATOR, "Creator", "creator@example.org", "hash"),
+            APPLICANT: User(APPLICANT, "Applicant", "applicant@example.org", "hash"),
+        }
 
     def save(self, user: User) -> User:
         self.users[user.id] = user
@@ -178,6 +181,14 @@ def test_create_requires_existing_creator(creation_data):
     assert trips.saved == []
 
 
+def test_create_rejects_blank_name(creation_data):
+    trips = MemoryTrips()
+    creation_data["name"] = "   "
+    with pytest.raises(InvalidData, match="name"):
+        CreateTrip(trips, MemoryUsers()).execute(**creation_data)
+    assert trips.saved == []
+
+
 def test_create_rejects_invalid_period(creation_data):
     trips = MemoryTrips()
     creation_data["end_date"] = date(2026, 10, 27)
@@ -216,7 +227,7 @@ def test_request_join_persists_pending_request_without_membership(trip):
     trips = MemoryTrips(
         [trip, make_trip("past", APPLICANT, date(2026, 10, 1), date(2026, 10, 2))]
     )
-    result = RequestJoinTrip(trips).execute(
+    result = RequestJoinTrip(trips, MemoryUsers()).execute(
         invitation_code=trip.invitation_code, request_id=REQUEST, user_id=APPLICANT
     )
     assert result.status is JoinRequestStatus.PENDING
@@ -231,13 +242,25 @@ def test_request_join_persists_pending_request_without_membership(trip):
 def test_request_unknown_invitation():
     trips = MemoryTrips()
     with pytest.raises(NotFound, match="invitation"):
-        RequestJoinTrip(trips).execute(
+        RequestJoinTrip(trips, MemoryUsers()).execute(
             invitation_code=InvitationCode("missing"),
             request_id=REQUEST,
             user_id=APPLICANT,
         )
     assert trips.saved == []
     assert trips.queries == []
+
+
+def test_request_requires_existing_user(trip):
+    trips = MemoryTrips([trip])
+    with pytest.raises(NotFound, match="User"):
+        RequestJoinTrip(trips, MemoryUsers()).execute(
+            invitation_code=trip.invitation_code,
+            request_id=REQUEST,
+            user_id=UserId("missing"),
+        )
+    assert trips.saved == []
+    assert trips.stored[trip.id].join_requests == ()
 
 
 @pytest.mark.parametrize("status", [TripStatus.PLANNED, TripStatus.ACTIVE])
@@ -248,7 +271,7 @@ def test_request_overlap_has_no_side_effects(trip, status):
         other.activate(requested_by=APPLICANT, current_date=DAY)
     trips = MemoryTrips([trip, other])
     with pytest.raises(InvalidState, match="overlap"):
-        RequestJoinTrip(trips).execute(
+        RequestJoinTrip(trips, MemoryUsers()).execute(
             invitation_code=trip.invitation_code, request_id=REQUEST, user_id=APPLICANT
         )
     assert trips.saved == []
@@ -268,7 +291,7 @@ def test_request_delegates_local_invariants(trip, invalid):
     before = deepcopy(vars(trips.stored[trip.id]))
     expected = InvalidState if invalid == "active" else Duplicate
     with pytest.raises(expected):
-        RequestJoinTrip(trips).execute(
+        RequestJoinTrip(trips, MemoryUsers()).execute(
             invitation_code=trip.invitation_code, request_id=REQUEST, user_id=APPLICANT
         )
     assert trips.saved == []
@@ -278,7 +301,7 @@ def test_request_delegates_local_invariants(trip, invalid):
 @pytest.mark.parametrize("conflict", [False, True])
 def test_approval_rechecks_and_persists_decision(trip, conflict):
     trips = MemoryTrips([trip])
-    RequestJoinTrip(trips).execute(
+    RequestJoinTrip(trips, MemoryUsers()).execute(
         invitation_code=trip.invitation_code, request_id=REQUEST, user_id=APPLICANT
     )
     # A conflicting membership can appear between request and approval.

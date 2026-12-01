@@ -79,7 +79,7 @@ def test_a_whole_trip_is_played_through_the_database(engine: Engine) -> None:
     )
     for user_id in (LUCA, SARA):
         request_id = JoinRequestId(f"request-{user_id.value}")
-        RequestJoinTrip(trips).execute(
+        RequestJoinTrip(trips, users).execute(
             invitation_code=InvitationCode("LISBON"),
             request_id=request_id,
             user_id=user_id,

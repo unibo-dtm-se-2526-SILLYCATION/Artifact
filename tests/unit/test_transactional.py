@@ -60,7 +60,7 @@ OPERATIONS = [
     (
         "request_join_trip",
         "RequestJoinTrip",
-        ("trips",),
+        ("trips", "users"),
         dict(invitation_code=InvitationCode("CODE"), request_id=REQUEST, user_id=USER),
     ),
     (

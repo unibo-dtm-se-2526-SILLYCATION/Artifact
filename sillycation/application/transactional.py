@@ -95,7 +95,7 @@ class TransactionalCommands:
         user_id: UserId,
     ) -> JoinRequest:
         return self._run(
-            lambda uow: RequestJoinTrip(uow.trips).execute(
+            lambda uow: RequestJoinTrip(uow.trips, uow.users).execute(
                 invitation_code=invitation_code, request_id=request_id, user_id=user_id
             )
         )

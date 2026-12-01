@@ -63,6 +63,8 @@ class Trip:
         invitation_code: InvitationCode,
         description: Optional[str] = None,
     ) -> None:
+        if not isinstance(name, str) or not name.strip():
+            raise InvalidData("Trip name is required")
         self._id = id
         self._name = name
         self._creator_id = creator_id
@@ -93,14 +95,13 @@ class Trip:
         the state was valid when it was saved. New trips use the constructor.
         """
         trip = cls(id, name, creator_id, period, invitation_code, description)
-        members = {Participant(id, user_id) for user_id in participants}
-        if Participant(id, creator_id) not in members:
+        trip._participants = {Participant(id, user_id) for user_id in participants}
+        if not trip.is_participant(creator_id):
             raise InvalidData("Stored participants must include the trip creator")
         requests = {request.id: request for request in join_requests}
         if any(request.trip_id != id for request in requests.values()):
             raise InvalidData("Stored join requests must belong to this trip")
         trip._status = status
-        trip._participants = members
         trip._join_requests = requests
         return trip
 
@@ -136,6 +137,9 @@ class Trip:
     def participants(self) -> frozenset[Participant]:
         return frozenset(self._participants)
 
+    def is_participant(self, user_id: UserId) -> bool:
+        return Participant(self.id, user_id) in self._participants
+
     @property
     def join_requests(self) -> tuple[JoinRequest, ...]:
         """Return immutable snapshots; read again to observe later decisions."""
@@ -156,7 +160,7 @@ class Trip:
         with other trips, as specified by the join-trip sequence diagram.
         """
         self._require_planned()
-        if Participant(self.id, user_id) in self._participants:
+        if self.is_participant(user_id):
             raise Duplicate("User is already a participant of this trip")
         if request_id in self._join_requests:
             raise Duplicate("Join request identity is already in use")

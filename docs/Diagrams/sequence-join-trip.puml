@@ -10,6 +10,7 @@ boundary Frontend
 control "FastAPI Controller" as API
 control "JoinTripService" as Service
 
+participant "UserRepository" as UserRepo
 participant "TripRepository" as TripRepo
 participant "Trip <<Aggregate Root>>" as Trip
 
@@ -19,6 +20,15 @@ Applicant -> Frontend : enter invitation code
 Frontend -> API : POST /api/v1/trips/join\n(invitationCode)
 
 API -> Service : requestJoin(userId, invitationCode)
+
+Service -> UserRepo : getById(userId)
+UserRepo --> Service : User / not found
+
+break User not found
+    Service --> API : error: User not found
+    API --> Frontend : 404 Not Found
+    Frontend --> Applicant : show error
+end
 
 Service -> TripRepo : getByInvitationCode(invitationCode)
 TripRepo --> Service : Trip / not found
