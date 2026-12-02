@@ -1,9 +1,9 @@
-"""Single-use SQLite write transaction, not yet wired to application commands.
+"""Single-use SQLite write transaction used by TransactionalCommands.
 
 BEGIN IMMEDIATE precedes all repository reads. No retry is performed. Each unit
 owns a connection and its repositories; commit/rollback ends their usable life.
-Existing standalone repositories retain their per-operation transactions and
-must not be mistaken for this whole-operation concurrency boundary.
+Standalone repositories, used for reads, keep their per-operation transactions
+and must not be mistaken for this whole-operation concurrency boundary.
 """
 
 from contextvars import ContextVar, Token

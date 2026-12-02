@@ -3,21 +3,15 @@
 from math import ceil
 from typing import Callable, Optional, cast
 
-from sqlalchemy import Column, Engine, Integer, MetaData, String, Table, delete, select
+from sqlalchemy import Engine, delete, select
 from sqlalchemy.dialects.sqlite import insert
-from sqlalchemy.schema import CreateTable
 
-
-attempts = Table(
-    "login_attempts",
-    MetaData(),
-    Column("scope", String, primary_key=True),
-    Column("window", Integer, nullable=False),
-    Column("count", Integer, nullable=False),
-)
+from sillycation.adapters.persistence.tables import login_attempts as attempts
 
 
 class SqliteLoginAttempts:
+    """Uses the login_attempts table created by create_database."""
+
     WINDOW_SECONDS = 60
     PEER_LIMIT = 10
     TOTAL_LIMIT = 120
@@ -25,8 +19,6 @@ class SqliteLoginAttempts:
     def __init__(self, engine: Engine, clock: Callable[[], float]) -> None:
         self._engine = engine
         self._clock = clock
-        with engine.begin() as connection:
-            connection.execute(CreateTable(attempts, if_not_exists=True))
 
     def consume(self, peer: str) -> Optional[int]:
         """Reserve an attempt before verification, or return seconds until reset."""
