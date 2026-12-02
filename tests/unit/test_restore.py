@@ -1,7 +1,7 @@
 """Rebuilding aggregates from stored state, as a repository would."""
 
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -182,7 +182,7 @@ def test_restored_voting_episode_completes_with_the_last_vote() -> None:
     )
 
     assert episode.status is EpisodeStatus.COMPLETED
-    assert episode.score == Decimal("4.5")
+    assert episode.score == Fraction("4.5")
 
 
 def test_restored_voting_episode_rejects_a_second_vote_from_the_same_user() -> None:
@@ -204,7 +204,7 @@ def test_completed_episode_is_restored_with_its_score() -> None:
     )
 
     assert episode.status is EpisodeStatus.COMPLETED
-    assert episode.score == Decimal("4.5")
+    assert episode.score == Fraction("4.5")
     assert len(episode.votes) == 2
 
 

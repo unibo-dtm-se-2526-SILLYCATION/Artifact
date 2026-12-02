@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 from datetime import date as Date
-from decimal import Decimal
 from enum import Enum
+from fractions import Fraction
 from typing import Iterable, Optional
 
 from sillycation.domain.errors import (
@@ -142,12 +142,16 @@ class Episode:
         return tuple(self._votes.values())
 
     @property
-    def score(self) -> Optional[Decimal]:
-        """Arithmetic mean of the votes, absent until COMPLETED (FR-16)."""
+    def score(self) -> Optional[Fraction]:
+        """Arithmetic mean of the votes, absent until COMPLETED (FR-16).
+
+        A Fraction is exact (10/3 stays 10/3), so equal totals compare equal
+        in the ranking (FR-18).
+        """
         if self._status is not EpisodeStatus.COMPLETED:
             return None
         total = sum(vote.value.value for vote in self._votes.values())
-        return Decimal(total) / Decimal(len(self._votes))
+        return Fraction(total, len(self._votes))
 
     def has_vote_from(self, voter_id: UserId) -> bool:
         return voter_id in self._votes

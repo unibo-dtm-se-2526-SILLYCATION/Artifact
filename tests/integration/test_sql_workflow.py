@@ -5,7 +5,7 @@ reads its data back from the database and writes its result to it.
 """
 
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 
 from sqlalchemy import Engine
 
@@ -119,9 +119,9 @@ def test_a_whole_trip_is_played_through_the_database(engine: Engine) -> None:
     assert stored_trip.status is TripStatus.COMPLETED
     assert stored_episode is not None
     assert stored_episode.status is EpisodeStatus.COMPLETED
-    assert stored_episode.score == Decimal("4.5")
+    assert stored_episode.score == Fraction("4.5")
     assert [(entry.user_id, entry.score, entry.position) for entry in ranking] == [
-        (LUCA, Decimal("4.5"), 1),
-        (ANNA, Decimal("0"), 2),
-        (SARA, Decimal("0"), 2),
+        (LUCA, Fraction("4.5"), 1),
+        (ANNA, Fraction("0"), 2),
+        (SARA, Fraction("0"), 2),
     ]

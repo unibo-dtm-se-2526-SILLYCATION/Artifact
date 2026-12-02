@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 from typing import Optional, Sequence
 
 from sillycation.application.lookups import get_trip
@@ -25,7 +25,7 @@ class EpisodeSummary:
     description: str
     date: date
     status: EpisodeStatus
-    score: Optional[Decimal]
+    score: Optional[Fraction]
 
 
 @dataclass(frozen=True)

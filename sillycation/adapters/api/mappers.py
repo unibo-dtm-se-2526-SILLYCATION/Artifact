@@ -6,6 +6,8 @@ Incoming string IDs are wrapped in the existing domain ID types by the caller;
 they remain opaque strings, rather than being restricted to UUIDs.
 """
 
+from decimal import Decimal
+from fractions import Fraction
 from typing import Union
 
 from sillycation.adapters.api.schemas.responses import (
@@ -78,6 +80,11 @@ def join_request_response(request: JoinRequest) -> JoinRequestResponse:
     )
 
 
+def score_value(score: Fraction) -> Decimal:
+    """Show an exact domain score as a decimal number (28 significant digits)."""
+    return Decimal(score.numerator) / Decimal(score.denominator)
+
+
 def episode_response(episode: Union[EpisodeSummary, Episode]) -> EpisodeResponse:
     return EpisodeResponse(
         id=episode.id.value,
@@ -88,13 +95,15 @@ def episode_response(episode: Union[EpisodeSummary, Episode]) -> EpisodeResponse
         description=episode.description,
         date=episode.date,
         status=episode.status,
-        score=episode.score,
+        score=None if episode.score is None else score_value(episode.score),
     )
 
 
 def ranking_entry_response(entry: RankingEntry) -> RankingEntryResponse:
     return RankingEntryResponse(
-        user_id=entry.user_id.value, score=entry.score, position=entry.position
+        user_id=entry.user_id.value,
+        score=score_value(entry.score),
+        position=entry.position,
     )
 
 
