@@ -46,7 +46,7 @@ class Episode <<Aggregate Root>>{
     description : String
     date : Date
     status : EpisodeStatus
-    /score : Decimal [0..1] 
+    /score : Fraction [0..1] 
 }
 
 note right of Episode
