@@ -76,6 +76,10 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
+# Sillycation local SQLite database (default SILLYCATION_DATABASE_URL)
+sillycation.db
+sillycation.db-journal
+
 # Flask stuff:
 instance/
 .webassets-cache

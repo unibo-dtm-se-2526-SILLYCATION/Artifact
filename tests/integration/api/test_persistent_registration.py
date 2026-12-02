@@ -103,7 +103,7 @@ def test_concurrent_duplicate_has_just_one_winner(tmp_path) -> None:
 
 
 @pytest.mark.parametrize("conflict", ["id", "username", "email", "not_null"])
-def test_actual_sql_constraint_is_classified_after_rollback(
+def test_unexpected_sql_constraint_is_a_technical_failure_after_rollback(
     tmp_path, caplog, conflict
 ) -> None:
     database = tmp_path / "api.db"
@@ -113,7 +113,8 @@ def test_actual_sql_constraint_is_classified_after_rollback(
         before = read_users(database)
 
         # A trigger on the real database makes the INSERT fail after the
-        # application checks, while keeping the registration path unchanged.
+        # application checks. Duplicates are reported only by RegisterUser,
+        # so a constraint error here is a sanitized 500, never a 409.
         columns = {
             "id": f"'{first.json()['id']}'",
             "username": "'Anna'",
@@ -140,12 +141,8 @@ def test_actual_sql_constraint_is_classified_after_rollback(
         response = client.post(
             PATH, json={**BODY, "username": "Second", "email": "second@example.org"}
         )
-        if conflict == "not_null":
-            assert response.status_code == 500
-            assert response.text == "Internal Server Error"
-        else:
-            assert response.status_code == 409
-            assert response.json() == CONFLICT
+        assert response.status_code == 500
+        assert response.text == "Internal Server Error"
         assert read_users(database) == before
         assert "$argon2id$" not in caplog.text
         assert "INSERT" not in caplog.text
