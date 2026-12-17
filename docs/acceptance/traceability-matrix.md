@@ -2,7 +2,7 @@
 
 [Reading guide and remaining work](README.md) · [Official requirements](../requirements_specification_final.md)
 
-**19 PASS · 2 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
+**20 PASS · 1 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
 Each heading and Definition of Done link opens the original wording at the audited revision.
 The criteria below summarize the required behavior. The linked tests address the automation clauses.
 Rule numbers refer to the [domain invariants and permission matrix](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L1274-L1371).
@@ -14,6 +14,8 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 **Run R2** · [Public trip acceptance results](README.md#r2-trip-creation-and-membership) cover FR-03–07. FR-03 moves from PARZIALE to PASS on this evidence. No browser results are claimed.
 
 **Run R3** · [Lifecycle and archive results](README.md#r3-trip-lifecycle-and-archive) add public API evidence for FR-08, FR-19 and FR-20. FR-08 and FR-20 move to functional PASS for the lifecycle and history behavior. NiceGUI navigation and read-only presentation still require browser checks.
+
+**Run R4** · [Episode visibility and voting](README.md#r4-episode-visibility-and-voting) covers FR-09–16. FR-11 moves to functional PASS based on public reads across sessions and restarts, the existing rejection tests and inspection of the transient domain transition.
 
 ## [FR-01 — User Registration](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L24) — MVP · PASS
 
@@ -173,8 +175,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CreateEpisode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_use_cases.py#L50) |
 | API | POST /trips/{trip_id}/episodes |
 | R1 · 240533a | The draft retains both identities. Bad fields, out-of-range dates, foreign protagonists, outsiders and inactive trips are rejected. |
-| Proposed follow-up | Exercise both date boundaries with real credentials. |
+| R4 · PASS | A non-creator created a draft on the first day and edited its date to the last day. Dates outside either bound returned 422 on creation and edit. An outsider could not create an episode. |
 
+- Public acceptance · [`test_only_author_can_publish_private_draft_and_visibility_survives_restart`](../../tests/acceptance/test_episode_voting.py)
 - Application · [`test_episode_use_cases.py::test_create_persists_draft_using_ports`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode_use_cases.py#L147)
 - HTTP integration · [`test_episode_writes.py::test_create_edit_submit_and_vote_workflow_uses_real_domain_rules`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L279)
 - HTTP integration · [`test_episode_writes.py::test_episode_body_validation_rejects_bad_and_server_owned_fields`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L417)
@@ -192,15 +195,16 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`EditEpisode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_use_cases.py#L83), [`DeleteEpisode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_use_cases.py#L114) |
 | API | PUT or DELETE /episodes/{episode_id} |
 | R1 · 240533a | The author updates and deletes drafts. Other members receive 403. Invalid edits leave data intact and all three later states reject mutation. |
-| Proposed follow-up | Replay post-submit edits and deletion with public credentials and reload the episode. |
+| R4 · PASS | The trip creator could neither edit nor delete another author's draft. The author's edit and deletion of a separate draft survived restart. After publication even the author received 409 for edit and deletion. |
 
+- Public acceptance · [`test_only_author_can_publish_private_draft_and_visibility_survives_restart`](../../tests/acceptance/test_episode_voting.py)
 - Public API + SQLite · [`test_persistent_episode_workflow.py::test_complete_public_vertical_slice_survives_restart`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_episode_workflow.py#L71)
 - Public API + SQLite · [`test_persistent_episode_workflow.py::test_public_episode_and_vote_permissions_and_safe_errors`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_episode_workflow.py#L104)
 - HTTP integration · [`test_episode_writes.py::test_submitted_and_later_episodes_are_immutable`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L383)
 - HTTP integration · [`test_episode_writes.py::test_episode_body_validation_rejects_bad_and_server_owned_fields`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L417)
 - HTTP integration · [`test_episode_writes.py::test_episode_cross_aggregate_validation_is_delegated_to_use_case`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L438)
 
-## [FR-11 — Submit Episode](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L377) — MVP · PARZIALE
+## [FR-11 — Submit Episode](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L377) — MVP · PASS
 
 | Field | Trace |
 | --- | --- |
@@ -209,8 +213,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`SubmitEpisode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_use_cases.py#L132), [`ListTripEpisodes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_read_use_cases.py#L87) |
 | API | POST /episodes/{episode_id}/submit, GET /trips/{trip_id}/episodes |
 | R1 · 240533a | Internal reads show the visibility change. The public flow checks draft privacy and returns VOTING. Repeated submission fails. SUBMITTED is transient in the implementation. |
-| Gap | Verify another member's public read immediately after submission and after restart. Document the internal transition separately. |
+| R4 · PASS | After restart only the author saw the draft. The trip creator could not submit it. All members saw the edited episode immediately after author submission and after another restart. Outsiders received 403. Resubmission returned 409. |
 
+- Public acceptance · [`test_only_author_can_publish_private_draft_and_visibility_survives_restart`](../../tests/acceptance/test_episode_voting.py)
 - Domain · [`test_episode.py::test_submission_automatically_opens_voting`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode.py#L148)
 - Domain · [`test_episode.py::test_only_author_can_submit`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode.py#L156)
 - Domain · [`test_episode.py::test_submission_requires_current_active_trip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode.py#L165)
@@ -227,8 +232,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`SubmitEpisode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_use_cases.py#L132), [`CastVote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/voting_use_cases.py#L11) |
 | API | POST /episodes/{episode_id}/submit and /votes |
 | R1 · 240533a | Submission reaches VOTING without another call. Draft, submitted and completed episodes reject votes, as do inactive trips and ineligible actors. |
-| Proposed follow-up | Record the transition together with FR-11. |
+| R4 · PASS | Submission returned VOTING with a null score. Eligible members voted without a separate opening action. |
 
+- Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - Domain · [`test_episode.py::test_submission_automatically_opens_voting`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode.py#L148)
 - HTTP integration · [`test_episode_writes.py::test_votes_are_rejected_outside_voting`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L539)
 - HTTP integration · [`test_episode_writes.py::test_game_writes_are_rejected_for_non_active_trip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L583)
@@ -244,8 +250,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CastVote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/voting_use_cases.py#L11) |
 | API | POST /episodes/{episode_id}/votes |
 | R1 · 240533a | All five integers work. Booleans, strings, fractions and out-of-range values fail. Duplicate votes preserve the first value. Stored votes survive reload and only POST is exposed. |
-| Proposed follow-up | Attempt PUT and DELETE directly and confirm the original vote remains. |
+| R4 · PASS | Across the three groups all integers 1–5 were accepted. Out-of-range values, booleans, text, floats and null returned 422. After restart a duplicate returned 409 and PUT/DELETE on the votes collection returned 405. The original values produced the expected mean. |
 
+- Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - HTTP integration · [`test_episode_writes.py::test_vote_http_input_requires_integer_one_to_five`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L462)
 - HTTP integration · [`test_episode_writes.py::test_author_can_cast_every_valid_vote_when_not_protagonist`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L482)
 - HTTP integration · [`test_episode_writes.py::test_duplicate_vote_is_rejected_without_changing_previous_value`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L521)
@@ -263,8 +270,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CastVote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/voting_use_cases.py#L11) |
 | API | POST /episodes/{episode_id}/votes |
 | R1 · 240533a | A protagonist is refused even when also the author. A different author and a third member both vote successfully. |
-| Proposed follow-up | Record the three roles in one scenario. |
+| R4 · PASS | The protagonist received 403 even as author. A different author and ordinary eligible members successfully voted. |
 
+- Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - HTTP integration · [`test_episode_writes.py::test_protagonist_and_outsider_cannot_vote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L493)
 - HTTP integration · [`test_episode_writes.py::test_author_who_is_also_protagonist_cannot_vote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L508)
 - HTTP integration · [`test_episode_writes.py::test_author_can_cast_every_valid_vote_when_not_protagonist`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L482)
@@ -279,8 +287,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CastVote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/voting_use_cases.py#L11) |
 | API | POST /episodes/{episode_id}/votes |
 | R1 · 240533a | Groups of 2, 3 and 5 close on vote N−1. Late votes leave the score unchanged. Concurrent commits preserve the final result. |
-| Proposed follow-up | Repeat different group sizes against the public SQLite application. |
+| R4 · PASS | Groups of 2, 3 and 4 stayed in VOTING until vote N−1. The last vote completed the episode and a later attempt returned 409. All participants read the same result after restart. |
 
+- Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - HTTP integration · [`test_episode_writes.py::test_last_eligible_vote_automatically_completes_different_group_sizes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L552)
 - Domain · [`test_voting.py::test_completion_and_mean_after_last_eligible_vote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_voting.py#L149)
 - Domain · [`test_voting.py::test_completed_episode_rejects_further_votes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_voting.py#L162)
@@ -295,8 +304,9 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CastVote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/voting_use_cases.py#L11), [`ListTripEpisodes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_read_use_cases.py#L87) |
 | API | POST /episodes/{episode_id}/votes, GET /trips/{trip_id}/episodes |
 | R1 · 240533a | The score is null before completion. Votes 5 and 4 yield 4.5 after reload. A failed commit does not count. |
-| Proposed follow-up | Record a repeating mean after restart and distinguish exact calculation from decimal presentation. |
+| R4 · PASS | Partial results had a null score. Final scores matched 5, 2.5 and the decimal representation of 10/3 after restart. Exact fractional arithmetic is separately checked in the domain. |
 
+- Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - Domain · [`test_voting.py::test_completion_and_mean_after_last_eligible_vote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_voting.py#L149)
 - SQLite · [`test_sql_episode_repository.py::test_completed_episode_score_is_recomputed_from_stored_votes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/test_sql_episode_repository.py#L155)
 - HTTP integration · [`test_episode_writes.py::test_create_edit_submit_and_vote_workflow_uses_real_domain_rules`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L279)
