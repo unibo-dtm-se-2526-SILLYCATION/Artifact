@@ -13,7 +13,7 @@ readme = "README.md"
 
 [tool.poetry.dependencies]
 # update the Python versions in .github/workflows/check.yml if you change this
-python = ">= 3.9.0 < 4.0.0"
+python = ">= 3.11.0 < 4.0.0"
 argon2-cffi = "^25.1.0"
 # Bindings 26.x require Python 3.10 or newer.
 argon2-cffi-bindings = "~25.1.0"
