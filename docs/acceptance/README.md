@@ -8,8 +8,8 @@ Find an FR by ID. Its title links to the requirement and its Definition of Done 
 
 | Assessment | Count | Interpretation |
 | --- | ---: | --- |
-| PASS | 19 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
-| PARZIALE | 2 | FR-11 and FR-21 have specific gaps in the evidence or integration. |
+| PASS | 20 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
+| PARZIALE | 1 | FR-21 has specific gaps in the evidence or integration. |
 | N/A | 3 | FR-22–24 are optional and outside this MVP. Reassess them if implemented. |
 
 ### What was verified
@@ -44,14 +44,24 @@ The [archive scenario](../../tests/acceptance/test_trip_archive.py) plays a trip
 
 The default trip list and `archived=true` history filter satisfy the functional visibility criteria for FR-08 and FR-20 at the API boundary. Browser navigation, disabled controls and the FR-21 dashboard remain unverified.
 
+### R4 episode visibility and voting
+
+On 17 December 2026, Python 3.13.7 ran the application at [11a5690](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/commit/11a56900a0a646c55d148fceec857d6dad9172ad) with the tests in this revision. Local runs of `python -m pytest -q -x` passed all 4 new cases targeting `tests/acceptance/test_episode_voting.py`, all 14 cases targeting `tests/acceptance` and all 1,256 cases without a path. Each run emitted one Starlette/AnyIO deprecation warning. Ruff and formatting passed. Mypy reported no issues in 109 files.
+
+The [public API scenarios](../../tests/acceptance/test_episode_voting.py) reuse the SQLite client fixture, registration, login, join request and draft helpers. Each client restart opens a new app on the same temporary file. The scenarios use distinct bearer tokens and no identity or repository overrides.
+
+- **Publication (FR-09–12).** A participant creates a private draft. Even the trip creator cannot publish it. The author edits it and deletes a second draft. After reopening the app, the author submits the remaining draft. Members see it immediately and again after restart. Attempts to change it fail. Inspection of [Episode.submit at the tested revision](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/11a56900a0a646c55d148fceec857d6dad9172ad/sillycation/domain/episode.py#L211-L221) confirms DRAFT → SUBMITTED → VOTING. Only the final VOTING state is observable in the submission response.
+- **Voting (FR-12–16).** Groups of two, three and four exercise one eligible voter, an author who is also the protagonist, and a repeating mean. The tests restart before the last vote and again after completion. Rejected requests cannot replace earlier scores. The public decimal score is checked against the arithmetic mean. Existing domain tests check exact fractions.
+
+FR-11 has functional PASS evidence. Browser verification remains open.
+
 ## Remaining backend work
 
 These are proposed scenarios. For each rejection, compare persisted state before and after the action.
 
 1. **FR-01–02.** Record the existing registration and login workflows, including negative cases. R2 uses successful authentication as a precondition.
-2. **FR-09–16.** Use two authenticated sessions to check draft privacy and visibility immediately after submission. Check immutable episodes and votes, date boundaries and the last eligible vote with different group sizes.
-3. **FR-17–18.** Persist multiple episodes and compare a total of three scores of 10/3 with two scores of 5. Verify positions 1, 1, 3 and repeat after restart.
-4. **FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
+2. **FR-17–18.** Persist multiple episodes and compare a total of three scores of 10/3 with two scores of 5. Verify positions 1, 1, 3 and repeat after restart.
+3. **FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
 
 ## NiceGUI and open decisions
 
