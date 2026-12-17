@@ -2,14 +2,16 @@
 
 [Reading guide and remaining work](README.md) · [Official requirements](../requirements_specification_final.md)
 
-**16 PASS · 5 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
+**17 PASS · 4 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
 Each heading and Definition of Done link opens the original wording at the audited revision.
 The criteria below summarize the required behavior. The linked tests address the automation clauses.
 Rule numbers refer to the [domain invariants and permission matrix](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L1274-L1371).
 API paths use the `/api/v1` prefix. Short action suffixes share the preceding resource path.
 
 **Run R1** · [240533a](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/commit/240533aea67dc8afcb9a6b545684a4a2a203c577) · Local full pytest suite, Python 3.13.7, 1,242 passed, one warning.
-R1 references the recorded suite outcome and inspected assertions. No separate per-scenario run or browser result is claimed.
+R1 references the recorded suite outcome and inspected assertions. R1 did not include dedicated acceptance scenarios.
+
+**Run R2** · [Public trip acceptance results](README.md#r2-trip-creation-and-membership) cover FR-03–07. FR-03 moves from PARZIALE to PASS on this evidence. No browser results are claimed.
 
 ## [FR-01 — User Registration](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L24) — MVP · PASS
 
@@ -43,7 +45,7 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 - Public API + SQLite · [`test_http_authentication.py::test_signature_algorithm_expiration_and_header`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_http_authentication.py#L195)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_public_openapi_exposes_the_vertical_slice_operations`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L186)
 
-## [FR-03 — Trip Creation](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L78) — MVP · PARZIALE
+## [FR-03 — Trip Creation](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L78) — MVP · PASS
 
 | Field | Trace |
 | --- | --- |
@@ -52,8 +54,11 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 | Use cases | [`CreateTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L31) |
 | API | POST /trips |
 | R1 · 240533a | The creator joins automatically. Inverted dates fail and both PLANNED and ACTIVE conflicts prevent saving. Invalid dates and null are tested separately from omission. |
-| Gap | Check anonymous creation on the configured API (the internal gate test uses an unconfigured app). Omit each date separately through the public API and check for 422 and no new trip. Repeat overlap checks with SQLite. |
+| R2 · PASS | Anonymous creation returned 401. Missing and inverted dates returned 422 with an empty list after restart. Overlaps with PLANNED and ACTIVE trips returned 409 and only the original trip remained. |
 
+- Public acceptance · [`test_invalid_dates_leave_no_trip`](../../tests/acceptance/test_trip_creation.py)
+- Public acceptance · [`test_anonymous_creation_is_rejected`](../../tests/acceptance/test_trip_creation.py)
+- Public acceptance · [`test_creation_rejects_overlap`](../../tests/acceptance/test_trip_creation.py)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - Application · [`test_trip_use_cases.py::test_create_trip_persists_creator_membership_and_supplied_values`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L154)
 - Application · [`test_trip_use_cases.py::test_create_checks_creator_conflicts`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L201)
@@ -71,8 +76,9 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 | Use cases | [`GetTripInvitationCode`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L35), [`RequestJoinTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L65), [`CreateTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L31) |
 | API | GET /trips/{trip_id}/invitation-code, POST /join-requests |
 | R1 · 240533a | The server supplies a code, rejects reuse, restricts retrieval and refuses malformed, unknown or unavailable codes. |
-| Proposed follow-up | Compare codes for two real trips and record access by each creator. |
+| R2 · PASS | Two creators obtained distinct codes. Cross-creator reads and an approved member's read returned 403. |
 
+- Public acceptance · [`test_invites_and_approval_recheck_after_membership_changes`](../../tests/acceptance/test_trip_membership.py)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - Application · [`test_trip_use_cases.py::test_create_does_not_reuse_identity_or_invitation`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L216)
 - HTTP integration · [`test_trip_writes.py::test_providers_allocate_server_owned_values_and_repository_is_explicit`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L445)
@@ -89,8 +95,9 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 | Use cases | [`RequestJoinTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L65) |
 | API | POST /join-requests |
 | R1 · 240533a | Disjoint dates allow PENDING without membership. Shared endpoints conflict. Duplicate and late requests fail. Both concurrent requests appear in the subsequent API read. |
-| Proposed follow-up | Combine shared-day and next-day cases in one persistent workflow. |
+| R2 · PASS | Sharing the last day returned 409. Starting the following day returned 201. Only the second request was pending after restart and neither granted membership. |
 
+- Public acceptance · [`test_join_conflicts_on_shared_day_but_allows_next_day`](../../tests/acceptance/test_trip_membership.py)
 - Application · [`test_trip_use_cases.py::test_request_join_persists_pending_request_without_membership`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L226)
 - HTTP integration · [`test_trip_writes.py::test_duplicate_join_request_or_existing_membership_is_rejected`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L480)
 - HTTP integration · [`test_trip_writes.py::test_join_request_is_rejected_after_planned_state`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L498)
@@ -107,8 +114,9 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 | Use cases | [`GetPendingJoinRequests`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L46), [`ApproveJoinRequest`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L89), [`RejectJoinRequest`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L115) |
 | API | GET /trips/{trip_id}/join-requests, POST /trips/{trip_id}/join-requests/{request_id}/approve or /reject |
 | R1 · 240533a | Only the approved applicant joins. Concurrent conflicting approvals persist one rejection. Decisions after activation fail. |
-| Proposed follow-up | Record the public two-trip conflict and the returned decision, including membership after restart. |
+| R2 · PASS | Both requests were pending before the first approval. The second approval returned 200 with REJECTED. Both pending queues were empty after restart. |
 
+- Public acceptance · [`test_invites_and_approval_recheck_after_membership_changes`](../../tests/acceptance/test_trip_membership.py)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - HTTP integration · [`test_trip_writes.py::test_only_creator_can_manage_trip_and_query_or_body_cannot_spoof_actor`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L327)
 - Application · [`test_trip_use_cases.py::test_approval_rechecks_and_persists_decision`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L302)
@@ -125,8 +133,9 @@ R1 references the recorded suite outcome and inspected assertions. No separate p
 | Use cases | [`GetTripParticipants`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L68) |
 | API | GET /trips/{trip_id}/participants |
 | R1 · 240533a | The approved member sees exactly the creator and approved member. The rejected applicant is absent and an outsider receives 403. |
-| Proposed follow-up | Repeat the participant read after restart. |
+| R2 · PASS | After restart the approved guest saw the creator and guest. The other trip retained only its creator and denied the guest access with 403. |
 
+- Public acceptance · [`test_invites_and_approval_recheck_after_membership_changes`](../../tests/acceptance/test_trip_membership.py)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - HTTP integration · [`test_trip_reads.py::test_member_can_read_participants_and_history`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L190)
 - HTTP integration · [`test_trip_reads.py::test_non_member_cannot_spoof_identity_to_bypass_use_case_authorization`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L232)
