@@ -8,8 +8,8 @@ Find an FR by ID. Its title links to the requirement and its Definition of Done 
 
 | Assessment | Count | Interpretation |
 | --- | ---: | --- |
-| PASS | 17 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
-| PARZIALE | 4 | FR-08, FR-11, FR-20 and FR-21 have specific gaps in the evidence or integration. |
+| PASS | 19 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
+| PARZIALE | 2 | FR-11 and FR-21 have specific gaps in the evidence or integration. |
 | N/A | 3 | FR-22–24 are optional and outside this MVP. Reassess them if implemented. |
 
 ### What was verified
@@ -34,15 +34,24 @@ The [fixture](../../tests/acceptance/conftest.py) opens the public FastAPI app w
 
 The complete local run (`python -m pytest -q -x`) passed all 1,250 cases. Both runs emitted one Starlette/AnyIO deprecation warning. Ruff lint and format checks passed, and Mypy reported no issues in 106 files. R2 adds backend evidence only. Browser acceptance and FR-21 remain open.
 
+### R3 trip lifecycle and archive
+
+On 17 December 2026 the local Python 3.13.7 run against [2657dd8](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/commit/2657dd8d59941958d733bd042181c4ae0dab9e1a) plus the two tests in this revision passed 10 acceptance cases (`python -m pytest -q tests/acceptance -x`) and 1,252 total cases (`python -m pytest -q -x`). Each run emitted one Starlette/AnyIO deprecation warning. Ruff lint and formatting checks passed. Mypy reported no issues in 108 files.
+
+The [lifecycle scenario](../../tests/acceptance/test_trip_lifecycle.py) starts with one creator. It isolates the minimum group size from the start-date rule by approving a second participant before trying early activation. Only the backend business date dependency is controlled. A client-supplied future date cannot bypass either date check. The test verifies state after denied actions, including skipped and repeated transitions. A pending request stays pending when decisions are locked. After restart the approved membership is unchanged.
+
+The [archive scenario](../../tests/acceptance/test_trip_archive.py) plays a trip through the public API. Completion fails in DRAFT and during partial voting, then succeeds after the final vote. SUBMITTED remains transient and is covered separately at the application layer. The test compares participants, episodes, scores and ranking before closure, after denied writes and after reopening the archived trip. Individual ballots are private, so a read-only query checks vote IDs, episode IDs, voters and values in the temporary SQLite file. All mutations use authenticated HTTP requests.
+
+The default trip list and `archived=true` history filter satisfy the functional visibility criteria for FR-08 and FR-20 at the API boundary. Browser navigation, disabled controls and the FR-21 dashboard remain unverified.
+
 ## Remaining backend work
 
 These are proposed scenarios. For each rejection, compare persisted state before and after the action.
 
 1. **FR-01–02.** Record the existing registration and login workflows, including negative cases. R2 uses successful authentication as a precondition.
-2. **FR-08, FR-19–20.** Attempt invalid lifecycle actions, complete a trip with resolved episodes, archive it and restart. Compare normal and archive lists, episode scores and final ranking. Attempt writes as creator and member.
-3. **FR-09–16.** Use two authenticated sessions to check draft privacy and visibility immediately after submission. Check immutable episodes and votes, date boundaries and the last eligible vote with different group sizes.
-4. **FR-17–18.** Persist multiple episodes and compare a total of three scores of 10/3 with two scores of 5. Verify positions 1, 1, 3 and repeat after restart.
-5. **FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
+2. **FR-09–16.** Use two authenticated sessions to check draft privacy and visibility immediately after submission. Check immutable episodes and votes, date boundaries and the last eligible vote with different group sizes.
+3. **FR-17–18.** Persist multiple episodes and compare a total of three scores of 10/3 with two scores of 5. Verify positions 1, 1, 3 and repeat after restart.
+4. **FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
 
 ## NiceGUI and open decisions
 

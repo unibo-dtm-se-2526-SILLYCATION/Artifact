@@ -2,7 +2,7 @@
 
 [Reading guide and remaining work](README.md) · [Official requirements](../requirements_specification_final.md)
 
-**17 PASS · 4 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
+**19 PASS · 2 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
 Each heading and Definition of Done link opens the original wording at the audited revision.
 The criteria below summarize the required behavior. The linked tests address the automation clauses.
 Rule numbers refer to the [domain invariants and permission matrix](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L1274-L1371).
@@ -12,6 +12,8 @@ API paths use the `/api/v1` prefix. Short action suffixes share the preceding re
 R1 references the recorded suite outcome and inspected assertions. R1 did not include dedicated acceptance scenarios.
 
 **Run R2** · [Public trip acceptance results](README.md#r2-trip-creation-and-membership) cover FR-03–07. FR-03 moves from PARZIALE to PASS on this evidence. No browser results are claimed.
+
+**Run R3** · [Lifecycle and archive results](README.md#r3-trip-lifecycle-and-archive) add public API evidence for FR-08, FR-19 and FR-20. FR-08 and FR-20 move to functional PASS for the lifecycle and history behavior. NiceGUI navigation and read-only presentation still require browser checks.
 
 ## [FR-01 — User Registration](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L24) — MVP · PASS
 
@@ -140,7 +142,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 - HTTP integration · [`test_trip_reads.py::test_member_can_read_participants_and_history`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L190)
 - HTTP integration · [`test_trip_reads.py::test_non_member_cannot_spoof_identity_to_bypass_use_case_authorization`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L232)
 
-## [FR-08 — Trip Lifecycle Management](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L239) — MVP · PARZIALE
+## [FR-08 — Trip Lifecycle Management](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L239) — MVP · PASS
 
 | Field | Trace |
 | --- | --- |
@@ -149,8 +151,10 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`ActivateTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L132), [`CompleteTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L148), [`ArchiveTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L171), [`ListMyTrips`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L83) |
 | API | POST /trips/{trip_id}/activate, /complete or /archive and GET /trips?archived=true |
 | R1 · 240533a | The public flow reaches all four states. Early or solo activation, invalid closure, late membership and game writes are rejected in separate tests. |
-| Gap | Exercise skipped, repeated and backward actions against public persisted trips. Check normal and archived browser lists. |
+| R3 · PASS | The creator activated on the start date with two members. Early and solo activation, unauthorized actions, invalid transitions and late membership changes failed. State and membership survived rejected actions. The archived trip appeared only in history. |
 
+- Public acceptance · [`test_lifecycle_guards_and_locked_membership`](../../tests/acceptance/test_trip_lifecycle.py)
+- Public acceptance · [`test_populated_trip_remains_read_only_after_archival_and_restart`](../../tests/acceptance/test_trip_archive.py)
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - Domain · [`test_trip.py::test_activation_before_start_date_is_rejected`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L179)
 - Domain · [`test_trip.py::test_activation_requires_at_least_two_participants`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L186)
@@ -341,8 +345,10 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`CompleteTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L148), [`GetParticipantRanking`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/ranking_use_cases.py#L10) |
 | API | POST /trips/{trip_id}/complete, GET /trips/{trip_id}/ranking |
 | R1 · 240533a | Early, unauthorized and unresolved completion fails. DRAFT, SUBMITTED and VOTING are checked separately. Completed data resists writes and ranking survives restart. |
-| Proposed follow-up | Record public rejection for reachable unresolved states. Keep transient SUBMITTED as a lower-level fixture. |
+| R3 · PASS | Only the creator completed the trip on its end date. A future query parameter could not bypass the backend date. A draft and an episode awaiting the final vote blocked closure. Completed results matched the pre-closure snapshot after denied writes. |
 
+- Public acceptance · [`test_lifecycle_guards_and_locked_membership`](../../tests/acceptance/test_trip_lifecycle.py)
+- Public acceptance · [`test_populated_trip_remains_read_only_after_archival_and_restart`](../../tests/acceptance/test_trip_archive.py)
 - Domain · [`test_trip.py::test_complete_failure_does_not_mutate`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L273)
 - Application · [`test_trip_use_cases.py::test_unresolved_episodes_block_completion`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip_use_cases.py#L513)
 - HTTP integration · [`test_trip_writes.py::test_completion_before_end_date_ignores_client_clock`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L560)
@@ -350,7 +356,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 - HTTP integration · [`test_trip_writes.py::test_join_request_is_rejected_after_planned_state`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_writes.py#L498)
 - Public API + SQLite · [`test_persistent_episode_workflow.py::test_complete_public_vertical_slice_survives_restart`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_episode_workflow.py#L71)
 
-## [FR-20 — Archive Trip](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L675) — MVP · PARZIALE
+## [FR-20 — Archive Trip](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L675) — MVP · PASS
 
 | Field | Trace |
 | --- | --- |
@@ -359,8 +365,10 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`ArchiveTrip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_use_cases.py#L171), [`ListMyTrips`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L83) |
 | API | POST /trips/{trip_id}/archive, GET /trips?archived=true |
 | R1 · 240533a | Wrong states and actors fail. Archived trips leave the default list and remain visible to members. Separate checks reject game writes. |
-| Gap | Archive a populated trip, restart and compare episodes and ranking. Check read-only browser history. |
+| R3 · PASS | Only the creator archived the completed trip. After restart, members retained access to the same episodes, scores, ranking and participants. Outsiders were excluded. Writes failed and stored ballots were identical. |
 
+- Public acceptance · [`test_populated_trip_remains_read_only_after_archival_and_restart`](../../tests/acceptance/test_trip_archive.py)
+- Public acceptance · [`test_lifecycle_guards_and_locked_membership`](../../tests/acceptance/test_trip_lifecycle.py)
 - Domain · [`test_trip.py::test_archive_rejects_wrong_state_without_mutation`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L309)
 - Domain · [`test_trip.py::test_archive_requires_creator`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L318)
 - Domain · [`test_trip.py::test_archive_preserves_game_data`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_trip.py#L298)
