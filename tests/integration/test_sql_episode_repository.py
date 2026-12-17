@@ -1,7 +1,7 @@
 """SqlAlchemyEpisodeRepository against a real SQLite database."""
 
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 from sqlalchemy import Engine
@@ -148,7 +148,7 @@ def test_loaded_episode_completes_with_the_last_vote(
 
     assert completed is not None
     assert completed.status is EpisodeStatus.COMPLETED
-    assert completed.score == Decimal("3.5")
+    assert completed.score == Fraction("3.5")
     assert len(completed.votes) == 2
 
 
@@ -160,7 +160,7 @@ def test_completed_episode_score_is_recomputed_from_stored_votes(
     loaded = episodes.get_by_id(EpisodeId("episode"))
 
     assert loaded is not None
-    assert loaded.score == Decimal("4.5")
+    assert loaded.score == Fraction("4.5")
 
 
 def test_saving_again_replaces_the_stored_episode(episodes: EpisodeRepository) -> None:

@@ -1,7 +1,7 @@
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, asdict
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 from typing import Optional, Sequence
 
 import pytest
@@ -159,7 +159,7 @@ def test_visibility_projection_order_and_no_effects(use_case, actor) -> None:
             source.description,
             DAY,
             source.status,
-            Decimal(4) if source is completed else None,
+            Fraction(4) if source is completed else None,
         )
         assert set(asdict(row)) == {
             "id",
@@ -183,10 +183,10 @@ def test_visibility_projection_order_and_no_effects(use_case, actor) -> None:
     )
     if use_case is GetTripDashboard:
         assert result.ranking == (
-            RankingEntry(HERO, Decimal(4), 1),
-            RankingEntry(AUTHOR, Decimal(0), 2),
-            RankingEntry(CREATOR, Decimal(0), 2),
-            RankingEntry(OTHER, Decimal(0), 2),
+            RankingEntry(HERO, Fraction(4), 1),
+            RankingEntry(AUTHOR, Fraction(0), 2),
+            RankingEntry(CREATOR, Fraction(0), 2),
+            RankingEntry(OTHER, Fraction(0), 2),
         )
         assert result.ranking == GetParticipantRanking(trips, episodes).execute(
             trip_id=trip.id, requested_by=actor
@@ -274,7 +274,7 @@ def test_no_episodes(use_case):
     assert rows(result) == ()
     if use_case is GetTripDashboard:
         assert result.ranking == tuple(
-            RankingEntry(u, Decimal(0), 1) for u in (AUTHOR, CREATOR, HERO, OTHER)
+            RankingEntry(u, Fraction(0), 1) for u in (AUTHOR, CREATOR, HERO, OTHER)
         )
 
 

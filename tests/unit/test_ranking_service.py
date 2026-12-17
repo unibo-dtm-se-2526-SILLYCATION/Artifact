@@ -1,7 +1,7 @@
 from copy import deepcopy
 from dataclasses import FrozenInstanceError
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 from itertools import permutations
 
 import pytest
@@ -79,14 +79,14 @@ def test_sum_protagonist_scores_descending_and_include_zero():
     before = deepcopy([vars(trip), *(vars(e) for e in episodes)])
     result = RankingService().calculate(trip, episodes)
     assert result == (
-        RankingEntry(UserId("b"), Decimal(6), 1),
-        RankingEntry(UserId("c"), Decimal(5), 2),
-        RankingEntry(UserId("a"), Decimal(0), 3),
-        RankingEntry(UserId("d"), Decimal(0), 3),
+        RankingEntry(UserId("b"), Fraction(6), 1),
+        RankingEntry(UserId("c"), Fraction(5), 2),
+        RankingEntry(UserId("a"), Fraction(0), 3),
+        RankingEntry(UserId("d"), Fraction(0), 3),
     )
     assert [vars(trip), *(vars(e) for e in episodes)] == before
     with pytest.raises(FrozenInstanceError):
-        setattr(result[0], "score", Decimal(100))
+        setattr(result[0], "score", Fraction(100))
 
 
 @pytest.mark.parametrize(
@@ -104,22 +104,36 @@ def test_ties_and_input_order(scores, positions):
         for name, score in zip("abcd", scores)
     ]
     expected = tuple(
-        RankingEntry(UserId(name), Decimal(score), position)
+        RankingEntry(UserId(name), Fraction(score), position)
         for name, score, position in zip("abcd", scores, positions)
     )
     for order in permutations(episodes):
         assert RankingService().calculate(trip, iter(order)) == expected
 
 
-def test_decimal_scores_are_not_rounded():
+def test_scores_are_exact_fractions():
     trip = make_trip()
     episodes = [
         make_episode(trip, "one", "b", (1, 1, 2)),
         make_episode(trip, "two", "b", (2, 2, 3)),
     ]
-    assert RankingService().calculate(trip, episodes)[0].score == Decimal(4) / Decimal(
-        3
-    ) + Decimal(7) / Decimal(3)
+    assert RankingService().calculate(trip, episodes)[0].score == Fraction(11, 3)
+
+
+def test_repeating_decimals_still_tie():
+    # 10/3 + 10/3 + 10/3 is exactly 10: with Decimal it was 9.999...9 (FR-18).
+    trip = make_trip()
+    episodes = [
+        make_episode(trip, f"thirds-{index}", "a", (3, 3, 4)) for index in range(3)
+    ]
+    episodes.append(make_episode(trip, "ten", "b", (5, 5, 5)))
+    episodes.append(make_episode(trip, "five", "b", (5, 5, 5)))
+    ranking = RankingService().calculate(trip, episodes)
+    assert ranking[:2] == (
+        RankingEntry(UserId("a"), Fraction(10), 1),
+        RankingEntry(UserId("b"), Fraction(10), 1),
+    )
+    assert ranking[2].position == 3
 
 
 @pytest.mark.parametrize("with_draft", [False, True])
@@ -127,7 +141,7 @@ def test_no_completed_episodes_means_all_zero_first_place(with_draft):
     trip = make_trip()
     episodes = [make_episode(trip, "draft", "b", None)] if with_draft else []
     assert RankingService().calculate(trip, episodes) == tuple(
-        RankingEntry(UserId(name), Decimal(0), 1) for name in "abcd"
+        RankingEntry(UserId(name), Fraction(0), 1) for name in "abcd"
     )
 
 

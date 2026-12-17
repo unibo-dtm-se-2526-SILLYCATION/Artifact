@@ -1,6 +1,6 @@
 """Every transactional command against real SQLite, including failure paths."""
 
-from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 from sqlalchemy import Engine, event, select
@@ -183,7 +183,7 @@ def test_all_thirteen_commands_run_in_fresh_transactions_and_survive_restart(
             episode_id=EPISODE, vote_id=VoteId("two"), voter_id=VOTER, value=4
         )
     )
-    assert final.status is EpisodeStatus.COMPLETED and final.score == Decimal("4.5")
+    assert final.status is EpisodeStatus.COMPLETED and final.score == Fraction("4.5")
     assert (
         invoke(
             lambda: commands.complete_trip(
@@ -208,7 +208,9 @@ def test_all_thirteen_commands_run_in_fresh_transactions_and_survive_restart(
         stored_user = users.get_by_id(extra)
         assert stored_trip is not None and stored_trip.status is TripStatus.ARCHIVED
         assert stored_episode is not None and stored_episode.title == "Changed"
-        assert stored_episode.score == Decimal("4.5") and len(stored_episode.votes) == 2
+        assert (
+            stored_episode.score == Fraction("4.5") and len(stored_episode.votes) == 2
+        )
         assert episodes.get_by_id(discarded) is None
         assert (
             stored_user is not None and stored_user.password_hash == "test-hash:secret"
@@ -216,7 +218,7 @@ def test_all_thirteen_commands_run_in_fresh_transactions_and_survive_restart(
         ranking = GetParticipantRanking(trips, episodes).execute(
             trip_id=TRIP, requested_by=AUTHOR
         )
-        assert ranking[0].user_id == PROTAGONIST and ranking[0].score == Decimal("4.5")
+        assert ranking[0].user_id == PROTAGONIST and ranking[0].score == Fraction("4.5")
         with reopened.connect() as connection:
             assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     finally:

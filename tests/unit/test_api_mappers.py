@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -84,7 +85,7 @@ def test_membership_and_request_ids_and_enums_are_flattened(status) -> None:
 
 @pytest.mark.parametrize("status", list(EpisodeStatus))
 def test_episode_projection_preserves_score_and_status(status) -> None:
-    score = Decimal("4.5") if status is EpisodeStatus.COMPLETED else None
+    score = Fraction(9, 2) if status is EpisodeStatus.COMPLETED else None
     summary = EpisodeSummary(
         EpisodeId("episode"), TRIP, USER, USER, "Title", "Details", DAY, status, score
     )
@@ -114,7 +115,7 @@ def test_episode_aggregate_can_be_mapped_without_changing_it() -> None:
 def test_dashboard_maps_authorized_projection_without_recomputing_it(status) -> None:
     trip = DashboardTrip(TRIP, "Roma", USER, TripPeriod(DAY, DAY), status, "Details")
     # The application has already selected visible episodes and computed ranking.
-    ranking = RankingEntry(USER, Decimal("0"), 1)
+    ranking = RankingEntry(USER, Fraction(0), 1)
     dashboard = TripDashboard(trip, (Participant(TRIP, USER),), (), (ranking,))
     result = dashboard_response(dashboard).model_dump(mode="json")
     assert result["trip"]["status"] == status.value

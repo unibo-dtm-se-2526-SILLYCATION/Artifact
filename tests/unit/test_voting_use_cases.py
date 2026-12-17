@@ -1,6 +1,6 @@
 from copy import deepcopy
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 from typing import Optional, Sequence
 
 import pytest
@@ -189,7 +189,7 @@ def test_invalid_values_are_not_coerced(trips, episodes, episode, data, value):
     assert vars(episodes.stored[episode.id]) == vars(episode)
 
 
-def test_reloaded_votes_use_all_members_and_complete_with_decimal_score(
+def test_reloaded_votes_use_all_members_and_complete_with_exact_score(
     trips, episodes, data
 ):
     use_case = CastVote(trips, episodes)
@@ -201,8 +201,8 @@ def test_reloaded_votes_use_all_members_and_complete_with_decimal_score(
         **{**data, "vote_id": VoteId("vote-2"), "voter_id": OTHER, "value": 5}
     )
     assert last.status is EpisodeStatus.COMPLETED
-    assert last.score == Decimal("3.5")
-    assert isinstance(last.score, Decimal)
+    assert last.score == Fraction("3.5")
+    assert isinstance(last.score, Fraction)
     assert {v.voter_id for v in last.votes} == {AUTHOR, OTHER}
     assert vars(episodes.stored[last.id]) == vars(last)
     assert episodes.lookups == [last.id, last.id]
@@ -219,7 +219,7 @@ def test_two_participants_complete_on_first_eligible_vote():
         episode_id=episode.id, vote_id=VoteId("only"), voter_id=AUTHOR, value=3
     )
     assert result.status is EpisodeStatus.COMPLETED
-    assert result.score == Decimal(3)
+    assert result.score == Fraction(3)
     assert vars(episodes.stored[result.id]) == vars(result)
 
 

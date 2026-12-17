@@ -1,6 +1,6 @@
 from copy import deepcopy
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 from typing import Optional, Sequence
 
 import pytest
@@ -100,8 +100,8 @@ def test_members_can_read_without_mutations_or_saves(
         trip_id=trip.id, requested_by=requester
     )
     assert result == (
-        RankingEntry(CREATOR, Decimal(0), 1),
-        RankingEntry(MEMBER, Decimal(0), 1),
+        RankingEntry(CREATOR, Fraction(0), 1),
+        RankingEntry(MEMBER, Fraction(0), 1),
     )
     assert trips.lookups == [trip.id]
     assert episodes.queries == [trip.id]
@@ -126,8 +126,8 @@ def test_completed_episode_is_ranked_without_mutation():
         MemoryTrips(trip), MemoryEpisodes([episode])
     ).execute(trip_id=trip.id, requested_by=MEMBER)
     assert result == (
-        RankingEntry(MEMBER, Decimal(4), 1),
-        RankingEntry(CREATOR, Decimal(0), 2),
+        RankingEntry(MEMBER, Fraction(4), 1),
+        RankingEntry(CREATOR, Fraction(0), 2),
     )
     assert [vars(trip), vars(episode)] == before
 
@@ -201,8 +201,8 @@ def test_final_ranking_preserved_and_access_restricted(archived):
     episodes = MemoryEpisodes([episode])
     use_case = GetParticipantRanking(MemoryTrips(trip), episodes)
     expected = (
-        RankingEntry(MEMBER, Decimal(4), 1),
-        RankingEntry(CREATOR, Decimal(0), 2),
+        RankingEntry(MEMBER, Fraction(4), 1),
+        RankingEntry(CREATOR, Fraction(0), 2),
     )
     assert use_case.execute(trip_id=trip.id, requested_by=MEMBER) == expected
     trip.complete(requested_by=CREATOR, current_date=DAY, has_unresolved_episodes=False)

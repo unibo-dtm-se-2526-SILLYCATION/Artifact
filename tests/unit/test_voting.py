@@ -1,5 +1,5 @@
 from datetime import date
-from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -155,8 +155,8 @@ def test_completion_and_mean_after_last_eligible_vote(episode, values):
             assert episode.status is EpisodeStatus.VOTING
             assert episode.score is None
     assert episode.status is EpisodeStatus.COMPLETED
-    assert episode.score == Decimal(sum(values)) / Decimal(len(values))
-    assert isinstance(episode.score, Decimal)
+    assert episode.score == Fraction(sum(values)) / Fraction(len(values))
+    assert isinstance(episode.score, Fraction)
 
 
 def test_completed_episode_rejects_further_votes(episode):
@@ -187,7 +187,7 @@ def test_votes_and_score_cannot_be_modified_externally(episode):
     with pytest.raises(AttributeError):
         episode.votes = ()
     with pytest.raises(AttributeError):
-        episode.score = Decimal(5)
+        episode.score = Fraction(5)
     cast(episode, voter=OTHER, vote_id="second")
     assert len(snapshot) == 1
     assert len(episode.votes) == 2

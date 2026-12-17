@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from fractions import Fraction
 from threading import Event, get_ident, local
 from typing import Callable, Optional
 
@@ -130,7 +131,7 @@ def test_two_distinct_votes_survive_and_complete_episode(
     stored = SqlAlchemyEpisodeRepository(engine).get_by_id(EPISODE)
     assert stored is not None and stored.status is EpisodeStatus.COMPLETED
     assert {vote.voter_id for vote in stored.votes} == {AUTHOR, VOTER}
-    assert str(stored.score) == "4.5"
+    assert stored.score == Fraction(9, 2)
 
 
 def test_duplicate_concurrent_vote_is_rejected_without_replacing_value(
