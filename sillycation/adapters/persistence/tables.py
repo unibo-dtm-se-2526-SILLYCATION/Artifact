@@ -78,3 +78,13 @@ votes = Table(
     Column("value", Integer, nullable=False),
     UniqueConstraint("episode_id", "voter_id"),
 )
+
+# Not a domain concept: login attempts counted per time window to limit
+# repeated login failures (see SqliteLoginAttempts).
+login_attempts = Table(
+    "login_attempts",
+    metadata,
+    Column("scope", String, primary_key=True),
+    Column("window", Integer, nullable=False),
+    Column("count", Integer, nullable=False),
+)

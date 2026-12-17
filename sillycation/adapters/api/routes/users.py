@@ -1,14 +1,12 @@
 """Public FR-01 registration with a server-allocated identity."""
 
 import logging
-from sqlite3 import IntegrityError as SQLiteIntegrityError
 from typing import Annotated, Callable, Coroutine, Any
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.routing import APIRoute
-from sqlalchemy.exc import IntegrityError
 
 from sillycation.adapters.api.dependencies import (
     get_new_user_id,
@@ -20,34 +18,20 @@ from sillycation.adapters.api.openapi import error_responses
 from sillycation.adapters.api.schemas.requests import RegisterUserRequest
 from sillycation.adapters.api.schemas.responses import RegisteredUserResponse
 from sillycation.application.transactional import TransactionalCommands
-from sillycation.domain.errors import Duplicate, SillycationError
+from sillycation.domain.errors import SillycationError
 from sillycation.domain.identifiers import UserId
 
 
 logger = logging.getLogger(__name__)
 
-_USER_UNIQUENESS_ERRORS = {
-    "UNIQUE constraint failed: users.id": "SQLITE_CONSTRAINT_PRIMARYKEY",
-    "UNIQUE constraint failed: users.username": "SQLITE_CONSTRAINT_UNIQUE",
-    "UNIQUE constraint failed: users.email": "SQLITE_CONSTRAINT_UNIQUE",
-}
-
-
-def _is_user_uniqueness_violation(error: Exception) -> bool:
-    if not isinstance(error, IntegrityError) or not isinstance(
-        error.orig, SQLiteIntegrityError
-    ):
-        return False
-    expected = _USER_UNIQUENESS_ERRORS.get(str(error.orig))
-    # Python 3.9 and 3.10 provide the SQLite message but no extended error name.
-    return (
-        expected is not None
-        and getattr(error.orig, "sqlite_errorname", expected) == expected
-    )
-
 
 class _RegistrationRoute(APIRoute):
-    """Keep credentials and SQL details out of registration errors and logs."""
+    """Keep credentials and SQL details out of registration errors and logs.
+
+    Duplicates are reported by RegisterUser, which checks identity, username
+    and email inside the unit of work. Any other failure, including a database
+    constraint error, is a technical failure and becomes a plain 500.
+    """
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
@@ -60,8 +44,6 @@ class _RegistrationRoute(APIRoute):
             except SillycationError:
                 raise
             except Exception as error:
-                if _is_user_uniqueness_violation(error):
-                    raise Duplicate("User already exists") from None
                 logger.error("Registration failed (%s)", type(error).__name__)
                 return PlainTextResponse(
                     "Internal Server Error",
