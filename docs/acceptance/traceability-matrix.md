@@ -17,6 +17,8 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 
 **Run R4** · [Episode visibility and voting](README.md#r4-episode-visibility-and-voting) covers FR-09–16. FR-11 moves to functional PASS based on public reads across sessions and restarts, the existing rejection tests and inspection of the transient domain transition.
 
+**Run R5** · [Persistent ranking and ties](README.md#r5-persistent-ranking-and-ties) adds public API evidence for FR-16–18 and reuses the registration and authentication scenarios for FR-01–02.
+
 ## [FR-01 — User Registration](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L24) — MVP · PASS
 
 | Field | Trace |
@@ -26,7 +28,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`RegisterUser`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/user_use_cases.py#L10) |
 | API | POST /users |
 | R1 · 240533a | Registration returns 201, Argon2id hashes survive restart, missing fields return 422 and concurrent duplicates produce one winner. |
-| Proposed follow-up | Record the existing registration and login flow as a single acceptance scenario. |
+| [R5 · PASS](README.md#r5-persistent-ranking-and-ties) | Registration persisted across restart. A duplicate returned 409 and left the original account unchanged. |
 
 - Public API + SQLite · [`test_persistent_registration.py::test_public_registration_persists_exact_password_as_argon2id_across_restart`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_registration.py#L33)
 - Public API + SQLite · [`test_persistent_registration.py::test_duplicate_leaves_original_user_unchanged`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_registration.py#L69)
@@ -42,7 +44,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`AuthenticateUser`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/user_use_cases.py#L37), [`ListMyTrips`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L83) |
 | API | POST /auth/login, GET /trips |
 | R1 · 240533a | A real token retrieves only the user's trips. Wrong passwords, unknown users, missing credentials and expired tokens are rejected. |
-| Proposed follow-up | Record authorized and anonymous outcomes together. |
+| [R5 · PASS](README.md#r5-persistent-ranking-and-ties) | A valid login allowed access to the caller’s trips across restart. Missing authentication, wrong passwords and unknown users returned 401. |
 
 - Public API + SQLite · [`test_http_authentication.py::test_real_login_reads_only_own_trips_and_survives_restart`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_http_authentication.py#L68)
 - Public API + SQLite · [`test_http_authentication.py::test_bad_password_and_unknown_user_are_uniform`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_http_authentication.py#L127)
@@ -305,6 +307,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | API | POST /episodes/{episode_id}/votes, GET /trips/{trip_id}/episodes |
 | R1 · 240533a | The score is null before completion. Votes 5 and 4 yield 4.5 after reload. A failed commit does not count. |
 | R4 · PASS | Partial results had a null score. Final scores matched 5, 2.5 and the decimal representation of 10/3 after restart. Exact fractional arithmetic is separately checked in the domain. |
+| [R5 · PASS](../../tests/acceptance/test_ranking.py) | All six final vote responses exposed the expected means of 10/3, 5 or 3. |
 
 - Public acceptance · [`test_eligible_votes_survive_restart_and_only_last_vote_sets_score`](../../tests/acceptance/test_episode_voting.py)
 - Domain · [`test_voting.py::test_completion_and_mean_after_last_eligible_vote`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_voting.py#L149)
@@ -322,7 +325,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`GetParticipantRanking`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/ranking_use_cases.py#L10) |
 | API | GET /trips/{trip_id}/ranking |
 | R1 · 240533a | Multiple scores accumulate for the protagonist. Unfinished episodes are ignored, zero totals remain and ordering is checked. |
-| Proposed follow-up | Repeat the multi-episode ranking through the public API after restart. |
+| [R5 · PASS](README.md#r5-persistent-ranking-and-ties) | Six completed episodes produced totals of 10, 10, 3 and 0 for the four members. The full ranking survived restart. |
 
 - Domain · [`test_ranking_service.py::test_sum_protagonist_scores_descending_and_include_zero`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_ranking_service.py#L72)
 - Domain · [`test_ranking_service.py::test_no_completed_episodes_means_all_zero_first_place`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_ranking_service.py#L140)
@@ -339,7 +342,7 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 | Use cases | [`GetParticipantRanking`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/ranking_use_cases.py#L10) |
 | API | GET /trips/{trip_id}/ranking |
 | R1 · 240533a | Permutations preserve positions including 1,2,2,4. Three scores of 10/3 tie two scores of 5 at first place. The next rank is 3. |
-| Proposed follow-up | Reproduce the repeating-fraction tie through the public API and SQLite. |
+| [R5 · PASS](README.md#r5-persistent-ranking-and-ties) | Three means of 10/3 tied two means of 5. Positions were 1, 1, 3, 4 in the same order after restart. |
 
 - Domain · [`test_ranking_service.py::test_ties_and_input_order`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_ranking_service.py#L100)
 - Domain · [`test_ranking_service.py::test_repeating_decimals_still_tie`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_ranking_service.py#L123)
