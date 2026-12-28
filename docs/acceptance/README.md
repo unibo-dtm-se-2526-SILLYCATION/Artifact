@@ -55,13 +55,21 @@ The [public API scenarios](../../tests/acceptance/test_episode_voting.py) reuse 
 
 FR-11 has functional PASS evidence. Browser verification remains open.
 
+### R5 persistent ranking and ties
+
+On 28 December 2026, Python 3.13.7 ran [98994c4](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/commit/98994c4a32dcf51a20e14712af525b366d74f1e9) with the [new ranking scenario](../../tests/acceptance/test_ranking.py) in this revision. Run `PYTHONPATH="$PWD" poetry run poe test -q tests/acceptance/test_ranking.py` from the repository root.
+
+With `PYTHONPATH="$PWD"`, the focused test passed, `poetry run poe test -q tests/acceptance` passed 15 cases and `poetry run poe coverage -q` passed 1,257 cases in 187.75 seconds. Each run emitted one Starlette/AnyIO deprecation warning. Ruff lint and format checks passed. Mypy found no issues in 110 files.
+
+For NFR-04, `poetry run poe coverage-report` reported 99% including tests (79 missed statements out of 8,084). Filtering the same data with `poetry run coverage report --precision=2 --include='sillycation/*'` gave 98.91% for application code (19 missed out of 1,740), above the 70% threshold. Restricting the filter to `sillycation/adapters/api/*` gave 98.25% (11 missed out of 627). These local measurements do not establish CI or dashboard acceptance.
+
+**FR-16–18 · PASS.** In `test_repeating_means_tie_integer_scores_after_restart`, four authenticated members allow three votes per episode because the protagonist cannot vote. Votes (1, 4, 5) on three episodes and (5, 5, 5) on two others produced equal totals of 10 for different protagonists. A sixth episode with votes (2, 3, 4) gave the third member 3. The fourth member scored zero. Each final vote returned COMPLETED and the expected mean. The fourth member read positions 1, 1, 3, 4 and received the identical ordered response from a fresh app using the same SQLite file.
+
+**FR-01–02.** The existing [registration tests](../../tests/integration/api/test_persistent_registration.py) check account persistence and duplicate rejection. The [authentication tests](../../tests/integration/api/test_http_authentication.py) check access to the caller's trips after login and restart, as well as missing, invalid and expired credentials. The matrix lists the individual cases.
+
 ## Remaining backend work
 
-These are proposed scenarios. For each rejection, compare persisted state before and after the action.
-
-1. **FR-01–02.** Record the existing registration and login workflows, including negative cases. R2 uses successful authentication as a precondition.
-2. **FR-17–18.** Persist multiple episodes and compare a total of three scores of 10/3 with two scores of 5. Verify positions 1, 1, 3 and repeat after restart.
-3. **FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
+**FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
 
 ## NiceGUI and open decisions
 
