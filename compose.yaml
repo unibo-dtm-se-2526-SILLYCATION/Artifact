@@ -1,0 +1,25 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:${SILLYCATION_HOST_PORT:-8000}:8000"
+    environment:
+      SILLYCATION_AUTH_ENABLED: "1"
+      SILLYCATION_AUTH_SECRET: "${SILLYCATION_AUTH_SECRET:?Set SILLYCATION_AUTH_SECRET before running Compose}"
+      SILLYCATION_AUTH_TTL_SECONDS: "${SILLYCATION_AUTH_TTL_SECONDS:-900}"
+      SILLYCATION_DATABASE_URL: sqlite:////data/sillycation.db
+    volumes:
+      - sillycation_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3).close()"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  sillycation_data:

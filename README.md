@@ -84,6 +84,12 @@ Overview:
 
 ## How to do stuff
 
+### Run the backend with Docker
+
+[Configure a local JWT key](docs/docker.md), then run `docker compose up --build -d --wait`
+from the repository root. Open [Swagger UI](http://127.0.0.1:8000/docs).
+Compose keeps SQLite data in a named volume across container replacements.
+
 ### Run the API with authentication
 
 Set `SILLYCATION_AUTH_ENABLED=1` and provide `SILLYCATION_AUTH_SECRET` through
