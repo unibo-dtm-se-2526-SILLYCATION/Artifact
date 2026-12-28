@@ -1,0 +1,15 @@
+# Allow only package inputs. Keep local state, credentials and Git history out.
+**
+!pyproject.toml
+!poetry.lock
+!README.md
+!LICENSE
+!sillycation/
+!sillycation/**/*.py
+**/.venv/**
+**/venv/**
+**/__pycache__/**
+**/node_modules/**
+**/.*/**
+**/build/**
+**/dist/**
