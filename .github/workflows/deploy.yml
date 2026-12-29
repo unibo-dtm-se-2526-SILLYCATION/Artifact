@@ -3,15 +3,30 @@ on:
   workflow_call:
   workflow_dispatch:
 permissions:
-  contents: write
-  packages: write
+  contents: read
 jobs:
+  publication-policy:
+    name: Publication suspended during step 21
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      publish: 'false'
+    steps:
+      - run: echo "::notice::Publishing is suspended until the step 22 review."
+
   release:
-    name: Release
+    needs: publication-policy
+    # Review publication permissions, secrets and triggers in step 22.
+    if: needs.publication-policy.outputs.publish == 'true'
+    name: Release (paused until step 22)
+    timeout-minutes: 30
+    env:
+      POETRY_INSTALLER_RE_RESOLVE: "false"
     concurrency:
       # Only one release job at a time. Strictly sequential.
       group: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
@@ -30,14 +45,18 @@ jobs:
             echo "skip=true" >> $GITHUB_OUTPUT
           fi
 
-      - name: Get Python Version
-        id: get-python-version
-        run: echo version=$(python setup.py get_minimum_python_version | tail -n 1) >> $GITHUB_OUTPUT
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
 
       - name: Install Poetry
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          poetry --version
+          python -c "from importlib.metadata import version; raise SystemExit(version('poetry') != '2.2.1')"
 
       - name: Restore Development Environment
         run: poetry install
