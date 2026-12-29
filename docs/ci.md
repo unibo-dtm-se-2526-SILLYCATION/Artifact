@@ -1,37 +1,117 @@
 # GitHub Actions during step 21
 
-## Runner selection
+## Ordinary validation
 
-The [post-merge run for #51](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/actions/runs/52339777701)
-lost all three macOS jobs before any steps ran. The
-[run for #52](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/actions/runs/52363869956)
-lost the Python 3.12 job in the same way. GitHub reported hosted runner
-acquisition failures and capacity constraints for macOS ARM64. These jobs
-provide no test results. Both runs failed and skipped deployment.
+[The requirements](requirements_specification_final.md#nfr-05--continuous-integration)
+call for automatic build, static analysis and tests on every push and pull
+request. `check.yml` has no path or branch exclusions. Documentation, tag,
+Renovate and Dependabot pushes also run Core CI. Pull requests use the
+default open, reopen and synchronize events.
 
-The first CI change keeps the existing push filters, pull request events
-and manual CI dispatch. It switches the macOS jobs to a
-[standard public Intel runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
-The [macOS 26 Intel software list](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)
-includes all three Python lines. Actual compatibility and queue reliability
-must be assessed from completed Actions jobs.
+| Event | Core CI | Additional suite jobs | Total jobs |
+| --- | --- | --- | --- |
+| Push outside master | Yes | None | 1 |
+| Pull request | Yes | Ordinary matrix | 5 |
+| Push to master | Yes | Ordinary matrix | 5 |
+| Manual CI dispatch | Yes | Ordinary matrix | 5 |
+| Weekly or manual extended compatibility | No | Extended matrix | 10 |
 
-| Runner | Python versions |
-| --- | --- |
-| ubuntu-24.04 | 3.11, 3.12, 3.13 |
-| windows-latest | 3.11, 3.12, 3.13 |
-| macos-26-intel | 3.11, 3.12, 3.13 |
+Core CI (Preliminary Checks) uses Ubuntu 24.04 and Python 3.13 with
+a 30-minute limit. After installation it runs the existing Poe compile,
+static-checks (Ruff and Mypy), format-check, coverage, coverage-report
+and coverage-html tasks. The ordinary matrix requires a successful Core
+job. Each matrix job runs the full suite with `poetry run poe test`
+and a 45-minute limit. Fail-fast is off and failures propagate.
 
-Preliminary Checks uses Ubuntu 24.04 and Python 3.13 with a 30-minute
-timeout. It runs compilation, Ruff, Mypy, the format check and pytest with
-coverage, then uploads the HTML report. All nine matrix jobs depend on
-these checks. Each has 45 minutes and runs the test suite. Fail-fast is
-disabled so a failed combination leaves the others running.
+| Standard runner | Ordinary matrix Python | Extended Python |
+| --- | --- | --- |
+| ubuntu-24.04 | 3.11, 3.12 | 3.11, 3.12, 3.13 |
+| windows-latest | 3.13 | 3.11, 3.12, 3.13 |
+| macos-26-intel | 3.13 | 3.11, 3.12, 3.13 |
+| macos-26 (ARM64) | — | 3.13 |
 
-Each environment installs Poetry from `requirements.txt` and verifies
-version 2.2.1 before installing the project with
-`POETRY_INSTALLER_RE_RESOLVE=false`. CI uses read-only repository contents,
-disables checkout credential persistence and receives no publication secrets.
+Core already covers Ubuntu 3.13. The ordinary jobs cover the two other
+Python lines on Ubuntu and compare platforms on 3.13. Windows and Intel
+macOS issues specific to older Python versions may surface later.
+
+For previously eligible events, a development push drops from 10 jobs
+to 1 (90% fewer), a PR or master push from 10 to 5 (50% fewer), and a
+paired push and PR from 20 to 6 (70% fewer). These are theoretical job
+counts assuming Core passes. They exclude newly covered pushes and the
+weekly run. Runtime, queue delays and billed minutes may differ.
+
+Only revisions of the same PR share a concurrency group. A newer run
+may replace a pending revision and cancel the running one. Event names
+isolate push and PR groups. Each push and manual run has its own run ID,
+so even pending master checks survive later pushes.
+
+## Extended compatibility
+
+After `compatibility.yml` reaches the default branch, open **Actions →
+Extended compatibility → Run workflow**, select a ref and confirm.
+The schedule targets Tuesday at 04:17 UTC on the default branch.
+All ten combinations report separately. Investigate failures even though
+this workflow is independent of ordinary CI. Queued, cancelled or skipped
+jobs provide no compatibility evidence. Previous ARM64 acquisition
+failures on [#51](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/actions/runs/52339777701)
+and [#52](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/actions/runs/52363869956)
+remain relevant when assessing [runner availability](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+Both workflows verify Poetry 2.2.1 from requirements.txt, disable
+installer re-resolution and checkout credential persistence, and grant
+only contents read access. Neither calls deploy.
+
+## Coverage and artifacts
+
+NFR-04 requires at least 70% overall coverage and non-negligible Web API
+coverage. Core measures statements in `sillycation` and `tests` together
+for comparison. The temporary coverage configuration discovers unexecuted
+modules including namespace packages. A second 70% check on production
+code alone prevents test code from inflating the result. The API report
+covers `sillycation/adapters/api/*` separately without a numerical gate.
+These checks do not establish acceptance coverage of every requirement.
+
+On the initial local run, overall coverage was 99.00% (81 missed out of
+8,086), application coverage was 98.79% (21 missed out of 1,742) and API
+coverage was 98.25%. The previous 98.91% application figure omitted the
+two unexecuted statements in `sillycation/__main__.py`.
+
+To reproduce locally from the repository root in Bash after Poetry installation,
+use a temporary configuration and the existing Poe tasks.
+
+```bash
+export COVERAGE_RCFILE="$(mktemp)"
+printf '%s\n' '[run]' 'source = sillycation, tests' '[report]' 'include_namespace_packages = True' 'precision = 2' > "$COVERAGE_RCFILE"
+PYTEST_ADDOPTS="-o faulthandler_timeout=120 --durations=10" poetry run poe coverage
+poetry run poe coverage-report
+poetry run coverage report --include='sillycation/adapters/api/*'
+poetry run poe coverage-html
+poetry run coverage report --include='sillycation/*' --fail-under=70
+poetry run coverage report --format=total --fail-under=70
+```
+
+Download the HTML archive from the run summary under Artifacts. Its name
+contains the tested SHA (the synthetic merge for PRs), run ID and attempt.
+Two weeks allow review across two weekly cycles while limiting storage.
+Core requires a nonempty index and fails on missing files. Upload precedes
+the threshold checks so reviewers can inspect low coverage. Earlier test
+or report failures can prevent upload. A successful upload alone does
+not establish that the gate passed.
+
+## Diagnosing stalls
+
+[PR #53](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/pull/53#issuecomment-8191971465)
+passed all ten PR jobs including Intel Python 3.13. The push passed nine.
+Its Intel 3.13 job timed out during Test after runner assignment. Missing
+logs leave both a suite stall and runner issues possible.
+
+CI sets pytest options only for test steps. Default file progress keeps
+logs compact. After 120 seconds in one test, faulthandler requests a thread
+dump that can locate the active test if output is available. It does not
+terminate the test. The ten slowest phases appear at completion.
+Inspect SQLite writers, the unbounded pool.map in test_sql_login_attempts,
+and executor shutdown. Bounded barrier and future waits do not guarantee
+worker exit. No specific test has been implicated.
 
 ## Publication pause
 
@@ -50,10 +130,6 @@ credentials and release behavior before deliberately re-enabling it.
 Older workflow revisions retain their original behavior. Avoid dispatching
 or rerunning those revisions during the pause.
 
-## Follow-up
 
-macOS ARM64 is outside the ordinary matrix in this phase. The earlier
-emulated Linux ARM64 Docker startup check covers a different platform.
-PR 2 will address extended compatibility, repeated runs and coverage policy.
-PR 3 will address automated Docker smoke tests. See [Docker](docker.md)
-for the current local backend checks.
+Docker smoke automation remains scheduled for PR 3. See [Docker](docker.md)
+for local backend checks.

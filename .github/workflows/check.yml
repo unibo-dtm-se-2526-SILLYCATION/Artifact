@@ -1,18 +1,12 @@
 name: CI/CD
 on:
   push:
-    branches-ignore:
-      - 'dependabot/**'
-      - 'renovate/**'
-    paths-ignore:
-      - '.gitignore'
-      - '.mergify.yml'
-      - 'CHANGELOG.md'
-      - 'LICENSE'
-      - 'README.md'
-      - 'renovate.json'
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -60,33 +54,45 @@ jobs:
 
       - name: Test with Coverage
         shell: bash
+        env:
+          PYTEST_ADDOPTS: "-o faulthandler_timeout=120 --durations=10"
+          COVERAGE_RCFILE: ${{ runner.temp }}/ci.coveragerc
         run: |
+          printf '%s\n' '[run]' 'source = sillycation, tests' '[report]' 'include_namespace_packages = True' 'precision = 2' > "$COVERAGE_RCFILE"
           poetry run poe coverage
           poetry run poe coverage-report
+          poetry run coverage report --include='sillycation/adapters/api/*'
           poetry run poe coverage-html
+          test -s htmlcov/index.html
 
       - uses: actions/upload-artifact@v7
         with:
-          name: coverage-report-${{ github.sha }}
+          name: coverage-report-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: htmlcov
-          if-no-files-found: ignore
-          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enforce NFR-04 on application and overall coverage
+        shell: bash
+        env:
+          COVERAGE_RCFILE: ${{ runner.temp }}/ci.coveragerc
+        run: |
+          poetry run coverage report --include='sillycation/*' --fail-under=70
+          poetry run coverage report --format=total --fail-under=70
 
   test:
     needs: check
+    if: github.event_name != 'push' || github.ref == 'refs/heads/master'
     env:
       POETRY_INSTALLER_RE_RESOLVE: "false"
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-24.04
-          - windows-latest
-          - macos-26-intel
-        python-version:
-          - '3.11'
-          - '3.12'
-          - '3.13'
+        include:
+          - {os: ubuntu-24.04, python-version: '3.11'}
+          - {os: ubuntu-24.04, python-version: '3.12'}
+          - {os: windows-latest, python-version: '3.13'}
+          - {os: macos-26-intel, python-version: '3.13'}
     runs-on: ${{ matrix.os }}
     name: Test on Python ${{ matrix.python-version }}, on ${{ matrix.os }}
     timeout-minutes: 45
@@ -114,4 +120,6 @@ jobs:
 
       - name: Test
         shell: bash
+        env:
+          PYTEST_ADDOPTS: "-o faulthandler_timeout=120 --durations=10"
         run: poetry run poe test
