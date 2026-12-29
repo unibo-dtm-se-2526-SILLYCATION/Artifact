@@ -123,3 +123,15 @@ jobs:
         env:
           PYTEST_ADDOPTS: "-o faulthandler_timeout=120 --durations=10"
         run: poetry run poe test
+
+  docker-smoke:
+    name: Docker Backend Smoke Test
+    needs: check
+    if: github.event_name != 'push' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -u scripts/docker_smoke_test.py
