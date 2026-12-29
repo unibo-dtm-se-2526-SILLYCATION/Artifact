@@ -129,3 +129,47 @@ Mac. The running container reported aarch64 and returned HTTP 200 from
 `/openapi.json`. Native ARM64 hardware and the complete ARM64 authentication
 and persistence workflow remain unverified. Emulated startup may take longer
 than the default Compose health check window.
+
+## Automated backend smoke test
+
+From the repository root, with Python 3.11+ and Docker Compose available,
+run the same command used after Core CI on PRs, master pushes and manual
+CI dispatches.
+
+```sh
+python3 -u scripts/docker_smoke_test.py
+```
+
+Use a local Linux AMD64 Docker engine. The script uses the standard
+library and the checked-in Dockerfile and compose.yaml. It ignores the
+personal .env and Compose overrides. Each project name combines a smoke
+prefix, run ID, attempt and random suffix. A free loopback port is selected
+before startup. A port collision fails the run. The temporary JWT key
+is passed at runtime. A disposable account uses a random password.
+The script keeps response bodies, credentials and Docker output out of
+logs. Anyone with daemon access can still inspect the runtime environment.
+
+1. Validate Compose silently and check the isolated named volume. Build
+   locally within 600 seconds. Wait up to 90 seconds for health per start.
+   Verify the image platform, UID 10001 and the actual mount at /data.
+2. Check OpenAPI methods and anonymous rejection (401). Register (201),
+   log in (200), use the bearer JWT to create a trip (201) and read the
+   list (200). HTTP operations have a ten-second socket timeout.
+3. Stop and start the same container. Log in again and compare the entire
+   trip summary, including both IDs, dates, name and status.
+4. Remove the container while retaining SQLite. Require a different
+   container ID with the same volume. Repeat login and the same comparison.
+
+A failed HTTP expectation, transport error, inconsistent data or failed
+Docker command exits nonzero. Inspect the reported phase and project ID.
+Avoid printing expanded configuration or tokens. Cleanup runs on normal
+exit and exceptions. It checks project labels and the expected volume,
+then removes the project's containers, network, volume and local service
+image. No global pruning occurs. A hard kill or lost daemon can prevent
+cleanup. Inspect the recorded project and its labels before removing any
+leftovers. Never apply volume deletion to a personal project.
+
+This check covers the AMD64 backend only. Python on macOS ARM64 and
+emulated Linux ARM64 startup provide separate evidence. Native Linux
+ARM64 and the future NiceGUI deployment remain open. The Python timeout
+from #53 remains unexplained. Release publication remains suspended.

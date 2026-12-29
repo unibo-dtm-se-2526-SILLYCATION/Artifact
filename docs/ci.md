@@ -8,12 +8,12 @@ request. `check.yml` has no path or branch exclusions. Documentation, tag,
 Renovate and Dependabot pushes also run Core CI. Pull requests use the
 default open, reopen and synchronize events.
 
-| Event | Core CI | Additional suite jobs | Total jobs |
+| Event | Core CI | Additional jobs | Total jobs |
 | --- | --- | --- | --- |
 | Push outside master | Yes | None | 1 |
-| Pull request | Yes | Ordinary matrix | 5 |
-| Push to master | Yes | Ordinary matrix | 5 |
-| Manual CI dispatch | Yes | Ordinary matrix | 5 |
+| Pull request | Yes | Ordinary matrix + Docker | 6 |
+| Push to master | Yes | Ordinary matrix + Docker | 6 |
+| Manual CI dispatch | Yes | Ordinary matrix + Docker | 6 |
 | Weekly or manual extended compatibility | No | Extended matrix | 10 |
 
 Core CI (Preliminary Checks) uses Ubuntu 24.04 and Python 3.13 with
@@ -35,8 +35,8 @@ Python lines on Ubuntu and compare platforms on 3.13. Windows and Intel
 macOS issues specific to older Python versions may surface later.
 
 For previously eligible events, a development push drops from 10 jobs
-to 1 (90% fewer), a PR or master push from 10 to 5 (50% fewer), and a
-paired push and PR from 20 to 6 (70% fewer). These are theoretical job
+to 1 (90% fewer), a PR or master push from 10 to 6 (40% fewer), and a
+paired push and PR from 20 to 7 (65% fewer). These are theoretical job
 counts assuming Core passes. They exclude newly covered pushes and the
 weekly run. Runtime, queue delays and billed minutes may differ.
 
@@ -47,7 +47,7 @@ so even pending master checks survive later pushes.
 
 ## Extended compatibility
 
-After `compatibility.yml` reaches the default branch, open **Actions →
+Open **Actions →
 Extended compatibility → Run workflow**, select a ref and confirm.
 The schedule targets Tuesday at 04:17 UTC on the default branch.
 All ten combinations report separately. Investigate failures even though
@@ -131,5 +131,18 @@ Older workflow revisions retain their original behavior. Avoid dispatching
 or rerunning those revisions during the pause.
 
 
-Docker smoke automation remains scheduled for PR 3. See [Docker](docker.md)
-for local backend checks.
+## Docker Backend Smoke Test
+
+On PRs, pushes to master and manual CI runs, a successful Core job
+unlocks both the ordinary matrix and a parallel Ubuntu 24.04 job.
+The latter runs `python3 -u scripts/docker_smoke_test.py` against the
+Linux AMD64 backend. It inherits read-only contents access. Its 20-minute
+limit allows ten minutes for a cold build, three bounded health waits
+and time for API checks and cleanup. Failure blocks a green workflow.
+Development pushes still run only Core. Extended compatibility stays separate.
+
+See [the smoke test procedure](docker.md#automated-backend-smoke-test)
+for authentication, restart, replacement, cleanup and local reproduction.
+The job uses no release credentials, uploads no Docker logs and publishes
+no images. The #53 timeout remains unexplained. Native macOS Python
+coverage does not establish Linux ARM64 container compatibility.
