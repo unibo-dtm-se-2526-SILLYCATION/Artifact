@@ -1,9 +1,14 @@
 {
-  "devDependencies": {
-    "semantic-release-preconfigured-conventional-commits": "1.1.157"
-  },
+  "name": "sillycation-release-tooling",
+  "private": true,
   "engines": {
-    "node": "24.15",
-    "npm": ">=3.0.0"
+    "node": "26.15.1",
+    "npm": "11.21.3"
+  },
+  "devDependencies": {
+    "@semantic-release/commit-analyzer": "14.0.0",
+    "@semantic-release/core": "1.0.0",
+    "@semantic-release/release-notes-generator": "15.0.1",
+    "conventional-changelog-conventionalcommits": "9.1.0"
   }
 }

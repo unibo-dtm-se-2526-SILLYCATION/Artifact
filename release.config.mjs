@@ -1,43 +1,66 @@
-let dryRun = (process.env.RELEASE_DRY_RUN || "false").toLowerCase() === "true";
-let testPypi = (process.env.RELEASE_TEST_PYPI || "false").toLowerCase() === "true";
-const pypiToken = process.env.PYPI_TOKEN;
+import { analyzeCommits } from "@semantic-release/commit-analyzer";
+import { generateNotes } from "@semantic-release/release-notes-generator";
 
-let prepareCmd = "poetry version -- \${nextRelease.version}" + ` && poetry config pypi-token.pypi ${pypiToken}`;
-let publishCmd = `poetry publish --build`;
+const preset = "conventionalcommits";
+const templateBoundary = "0f88edc7628be7a7f18b6b29ca571357a89fec2e";
+const types = [
+  ["feat", "Features"],
+  ["fix", "Bug fixes"],
+  ["perf", "Performance"],
+  ["docs", "Documentation"],
+  ["test", "Tests"],
+  ["ci", "Continuous integration"],
+  ["build", "Build"],
+  ["refactor", "Refactoring"],
+  ["chore", "Maintenance"],
+  ["revert", "Reverts"],
+].map(([type, section]) => ({ type, section }));
 
-if (testPypi) {
-    publishCmd += ` --repository testpypi`;
-    prepareCmd = prepareCmd.replace("pypi-token.pypi", "pypi-token.testpypi");
+// The first release needs a reviewed bootstrap. Core would select 1.0.0.
+function breakingIncrement({ version, gitTag }) {
+  if (!version) throw new Error("No previous release. Bootstrap requires review.");
+  if (
+    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+    gitTag !== `v${version}`
+  ) {
+    throw new Error("Expected a matching vMAJOR.MINOR.PATCH release tag.");
+  }
+  return version.startsWith("0.") ? "minor" : "major";
 }
 
-if (dryRun) {
-    publishCmd += " --dry-run";
-}
+const analysis = {
+  verifyConditions(_, { options }) {
+    if (options.dryRun !== true) throw new Error("Publication is suspended.");
+  },
 
-import config from 'semantic-release-preconfigured-conventional-commits' with {type: 'json'};
+  analyzeCommits(_, context) {
+    const releaseRules = [
+      // Match everything first to suppress default rules, including revert.
+      // Subsequent positive matches compete by release rank.
+      { release: false },
+      { type: "fix", release: "patch" },
+      { type: "perf", release: "patch" },
+      { type: "feat", release: "minor" },
+      { breaking: true, release: breakingIncrement(context.lastRelease) },
+    ];
+    return analyzeCommits({ preset, releaseRules }, context);
+  },
 
-config.plugins.push(
-    ["@semantic-release/exec", {
-        "prepareCmd" : prepareCmd,
-        "publishCmd": publishCmd,
-    }]
-)
+  generateNotes(_, context) {
+    const { lastRelease, commits } = context;
+    if (!lastRelease.version && lastRelease.gitHead !== templateBoundary) {
+      throw new Error("First notes require the reviewed template boundary.");
+    }
+    if (commits.some(({ hash }) => hash === templateBoundary)) {
+      throw new Error("The commit range includes template history.");
+    }
+    return generateNotes({ preset, presetConfig: { types } }, context);
+  },
+};
 
-if (!dryRun) {
-    config.plugins.push(
-        ["@semantic-release/github", {
-            "assets": [
-                { "path": "dist/*" },
-            ]
-        }],
-        ["@semantic-release/git", {
-            "assets": [
-                "CHANGELOG.md",
-                "pyproject.toml"
-            ],
-            "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
-        }]
-    );
-}
-
-export default config;
+export default {
+  branches: ["master"],
+  tagFormat: "v${version}",
+  dryRun: true,
+  plugins: [analysis],
+};
