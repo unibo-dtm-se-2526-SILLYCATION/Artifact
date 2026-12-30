@@ -3,9 +3,8 @@
 ## Current status
 
 Sillycation has no official releases yet. Publication is [suspended](ci.md#publication-pause).
-The [changelog](../CHANGELOG.md) covers Sillycation only. The team has agreed on
-the following policy. Automated version selection and publishing still need to
-be implemented and tested.
+The [changelog](../CHANGELOG.md) covers Sillycation only. The tooling can analyze commits and render Markdown notes in memory.
+No workflow currently runs it. Release preparation and publication remain pending.
 
 ## Application version and HTTP contract
 
@@ -59,12 +58,87 @@ Breaking markers take precedence over the commit type. Apply the largest
 required increment once across the changes. Reset lower components to zero.
 If nothing warrants a release, keep the current version and publish nothing.
 
-These are team decisions. With no previous tag, semantic-release normally
-starts at `1.0.0` for a qualifying release. Its default analyzer treats
-breaking changes as major even during initial development. The inherited
-preset also assigns a patch to ordinary documentation changes and uses
-unprefixed tags. The first release and subsequent automation must account
-for these differences before publishing is enabled.
+A standalone `revert` does not warrant a release by itself. Supply commits
+newest first so the official filter can discard a recognized revert and its
+matching original in the same interval. For a rollback affecting a shipped
+version, describe the actual correction with `fix` or mark an incompatibility.
+An unpaired `revert!` follows the breaking rule. No dependency scope has a
+special bump. Use lowercase types as shown above.
+
+## Analysis tooling
+
+The private [npm manifest](../package.json) pins Node.js 26.15.1 and npm
+11.21.3. The former template preset required Node 24.11, assigned patches to
+documentation and used unprefixed tags. The modular engine avoids bringing
+in the CLI's default publication plugins and their dependency trees.
+
+The [configuration](../release.config.mjs) restricts releases to `master`
+and uses one inline plugin with the official modules:
+
+- `@semantic-release/core` 1.0.0 resolves configuration and plugin hooks.
+- `@semantic-release/commit-analyzer` 14.0.0 selects the highest applicable
+  increment. The first catch-all rule disables implicit defaults (including
+  automatic revert patches). Positive rules then select patch, minor or major.
+  The breaking rule uses the previous release, since static rules alone cannot
+  distinguish development from stable versions. The stock analyzer normally
+  treats breaking changes as major in both phases.
+- `@semantic-release/release-notes-generator` 15.0.1 renders sections including
+  features, fixes, performance, breaking changes and non-functional work.
+  Keep PR numbers in squash subjects so they remain linked in the notes.
+- Both hooks use `conventional-changelog-conventionalcommits` 9.1.0 for
+  consistent parsing of scopes, breaking markers and footers.
+
+### Safe local checks
+
+From the repository root, use the pinned toolchain. On the Intel Mac used for
+validation, the official archive was checked against Node's SHA-256 manifest
+and unpacked under `~/Developer/.tools`. This subshell keeps PATH changes local.
+
+```sh
+(
+  set -e
+  export PATH="$HOME/Developer/.tools/node-v26.15.1-darwin-x64/bin:$PATH"
+  npm ci --ignore-scripts --engine-strict --strict-peer-deps
+  npm ls --all
+  npm audit
+  node --check release.config.mjs
+  node --input-type=module -e 'import "./release.config.mjs"'
+)
+```
+
+These checks need no release credentials. For targeted checks, use the named
+`resolveConfig` export with `buildPlugins: true`, then supply synthetic commits
+to the analysis and notes hooks. The global `dryRun` option is enabled and
+`verifyConditions` rejects attempts to disable it. No prepare or publish hook
+is configured. Never invoke the full engine here, even in dry-run mode:
+it can contact the remote and check push access. Avoid `npx`, which could
+fetch an unpinned CLI. The paused deploy workflow still contains legacy
+commands and must be replaced before enabling publication.
+
+### First release and stabilization
+
+Core normally chooses `1.0.0` for the first qualifying release. The analyzer
+therefore stops when no previous release exists. It also rejects mismatched
+tags and unsupported version formats. Only stable-format numeric triples
+(including 0.x.y) are handled at this stage.
+
+Step 22.6 must prepare the initial candidate separately. Confirm there is
+no prior release, read the approved `0.1.0` from Poetry and select
+`0f88edc7628be7a7f18b6b29ca571357a89fec2e..HEAD` on the reviewed history.
+That excludes both the template snapshot and its initialization. Pass the
+exclusive lower bound as `lastRelease.gitHead` without a version, the selected
+commits and the proposed version and tag to the notes hook directly.
+The hook checks the boundary but does not collect Git history. Review the
+notes and changelog in a PR. Only after approval and full CI may the future
+publisher tag the integrated commit and publish the real first release.
+Never seed the history with a fabricated tag.
+
+Subsequent analysis uses the last reachable release tag and its version.
+Use core's normal increment calculation for those releases. Promotion to
+`1.0.0` needs a separately approved candidate following the same review and
+CI process. Once published, its tag activates stable breaking-change rules.
+End-to-end simulation in an isolated Git repository belongs to step 22.4.
+Neither the bootstrap nor promotion is automated yet.
 
 ## Planned release process
 
