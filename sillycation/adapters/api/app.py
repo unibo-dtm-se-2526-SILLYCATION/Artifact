@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from functools import partial
+from importlib.metadata import version
 import os
 from time import time
 from typing import AsyncIterator, Callable, Optional
@@ -92,7 +93,9 @@ def create_app(
         finally:
             engine.dispose()
 
-    app = FastAPI(title="Sillycation API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Sillycation API", version=version("sillycation"), lifespan=lifespan
+    )
     register_exception_handlers(app)
     app.include_router(router)
     app.include_router(users_router, prefix=router.prefix)
