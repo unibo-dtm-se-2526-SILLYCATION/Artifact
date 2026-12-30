@@ -1,19 +1,19 @@
-# GitHub Actions during step 21
+# GitHub Actions
 
 ## Ordinary validation
 
 [The requirements](requirements_specification_final.md#nfr-05--continuous-integration)
 call for automatic build, static analysis and tests on every push and pull
 request. `check.yml` has no path or branch exclusions. Documentation, tag,
-Renovate and Dependabot pushes also run Core CI. Pull requests use the
+Renovate and Dependabot pushes also run Core CI and release tooling checks. Pull requests use the
 default open, reopen and synchronize events.
 
 | Event | Core CI | Additional jobs | Total jobs |
 | --- | --- | --- | --- |
-| Push outside master | Yes | None | 1 |
-| Pull request | Yes | Ordinary matrix + Docker | 6 |
-| Push to master | Yes | Ordinary matrix + Docker | 6 |
-| Manual CI dispatch | Yes | Ordinary matrix + Docker | 6 |
+| Push outside master | Yes | Release tooling | 2 |
+| Pull request | Yes | Release tooling + ordinary matrix + Docker | 7 |
+| Push to master | Yes | Release tooling + ordinary matrix + Docker | 7 |
+| Manual CI dispatch | Yes | Release tooling + ordinary matrix + Docker | 7 |
 | Weekly or manual extended compatibility | No | Extended matrix | 10 |
 
 Core CI (Preliminary Checks) uses Ubuntu 24.04 and Python 3.13 with
@@ -34,11 +34,16 @@ Core already covers Ubuntu 3.13. The ordinary jobs cover the two other
 Python lines on Ubuntu and compare platforms on 3.13. Windows and Intel
 macOS issues specific to older Python versions may surface later.
 
-For previously eligible events, a development push drops from 10 jobs
-to 1 (90% fewer), a PR or master push from 10 to 6 (40% fewer), and a
-paired push and PR from 20 to 7 (65% fewer). These are theoretical job
-counts assuming Core passes. They exclude newly covered pushes and the
-weekly run. Runtime, queue delays and billed minutes may differ.
+Release Tooling Checks runs independently on every ordinary event.
+It uses Ubuntu 24.04, read-only contents access, checkout without persisted
+credentials, Node 26.15.1 and npm 11.21.3. The ten-minute job checks engine
+versions, installs the lockfile with scripts disabled and strict engine and
+peer checks, validates the configuration and runs `npm run test:release`.
+A failure fails CI. It has no publication credentials or deployment step.
+See [release tests](release.md#release-tests) for local reproduction.
+
+Job counts assume Core passes. A branch push with an open PR can trigger
+two runs (two plus seven jobs). Extended compatibility is independent.
 
 Only revisions of the same PR share a concurrency group. A newer run
 may replace a pending revision and cancel the running one. Event names
@@ -115,7 +120,7 @@ worker exit. No specific test has been implicated.
 
 ## Publication pause
 
-In this revision, `check.yml` ends after the test matrix. It has no deploy
+The ordinary workflow has no deploy
 call on push, pull request or manual dispatch. The separate `deploy.yml`
 retains both manual and reusable entry points. Both run a notice job with
 no token permissions and a fixed `publish` output of `false`. Only the
@@ -139,7 +144,7 @@ The latter runs `python3 -u scripts/docker_smoke_test.py` against the
 Linux AMD64 backend. It inherits read-only contents access. Its 20-minute
 limit allows ten minutes for a cold build, three bounded health waits
 and time for API checks and cleanup. Failure blocks a green workflow.
-Development pushes still run only Core. Extended compatibility stays separate.
+Development pushes run Core and release tooling checks. Extended compatibility stays separate.
 
 See [the smoke test procedure](docker.md#automated-backend-smoke-test)
 for authentication, restart, replacement, cleanup and local reproduction.

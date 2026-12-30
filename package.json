@@ -1,6 +1,9 @@
 {
   "name": "sillycation-release-tooling",
   "private": true,
+  "scripts": {
+    "test:release": "node tooling/release/run.mjs"
+  },
   "engines": {
     "node": "26.15.1",
     "npm": "11.21.3"

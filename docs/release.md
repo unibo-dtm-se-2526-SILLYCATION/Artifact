@@ -4,7 +4,7 @@
 
 Sillycation has no official releases yet. Publication is [suspended](ci.md#publication-pause).
 The [changelog](../CHANGELOG.md) covers Sillycation only. The tooling can analyze commits and render Markdown notes in memory.
-No workflow currently runs it. Release preparation and publication remain pending.
+Ordinary CI runs the isolated test suite. Release preparation and publication remain pending.
 
 ## Application version and HTTP contract
 
@@ -102,7 +102,7 @@ and unpacked under `~/Developer/.tools`. This subshell keeps PATH changes local.
   npm ls --all
   npm audit
   node --check release.config.mjs
-  node --input-type=module -e 'import "./release.config.mjs"'
+  npm run test:release
 )
 ```
 
@@ -137,15 +137,59 @@ Subsequent analysis uses the last reachable release tag and its version.
 Use core's normal increment calculation for those releases. Promotion to
 `1.0.0` needs a separately approved candidate following the same review and
 CI process. Once published, its tag activates stable breaking-change rules.
-End-to-end simulation in an isolated Git repository belongs to step 22.4.
 Neither the bootstrap nor promotion is automated yet.
+
+## Release tests
+
+Run `npm run test:release` after the clean installation above. The command
+uses the built-in Node test runner and local dependencies. It exits with
+a failure if any check fails. CI runs the same command in the independent
+[Release Tooling Checks job](ci.md#ordinary-validation) on Ubuntu 24.04.
+The local runner targets Linux and macOS with Git on the system PATH
+(`/usr/bin:/bin`). It needs no production credentials.
+
+- [Policy tests](../tooling/release/policy.test.mjs) exercise the real hooks
+  for both release phases. They cover increment priority, scopes, both
+  breaking footers, excluded types, malformed messages and revert pairs.
+  They check the allowed hooks, invalid dry-run settings and inconsistent
+  tags. Synthetic notes use a fictitious GitHub URL for link formatting
+  only. The first notes test supplies an explicit interval. It does not
+  discover the history or create a release.
+- [Engine tests](../tooling/release/engine.test.mjs) use the public core
+  resolver and full engine with the project configuration in dry-run mode.
+  Only the repository URL is supplied by the fixture. The engine computes
+  the versions. A fix, feature and breaking change from 0.1.0 yield 0.1.1,
+  0.2.0 and 0.2.0 respectively. From 1.0.0 they yield 1.0.1, 1.1.0 and
+  2.0.0. Mixed commits choose the largest increment. Documentation alone,
+  neutralized changes, standalone reverts and development branches produce
+  no release. With no valid tag (including a lone malformed tag), ordinary
+  analysis must stop before selecting a first version.
+- [The launcher](../tooling/release/run.mjs) starts a separate process in
+  a fresh temporary home with a minimal environment, no personal Git
+  configuration or SSH agent, and only Git file transport enabled. Each
+  scenario creates its own repository and bare clone. The resolved URL
+  must match that clone before the engine runs. No real remote is used.
+
+Git may fetch from the local clone, update internal fetch bookkeeping and
+probe write permission with `git push --dry-run`. The tests inspect Git
+Trace2 for these probes and compare HEAD, branch, status, tracked bytes,
+tags, local configuration and both sets of refs before and after each run.
+Core 1.0.0 returns the proposal in its `releases` array even with no
+publication plugin. This is potential release data only. Temporary fixtures
+are removed in finally blocks, including after errors. A negative test
+exercises cleanup explicitly.
+
+These simulations do not validate hosted access, real publication, automatic
+selection of the first interval, promotion, or writing the changelog.
+The file URL used by the engine cannot produce meaningful hosted web links.
+The separate notes tests verify those links without network access.
 
 ## Planned release process
 
 1. Prepare the version, changelog and release notes from actual changes in a
    reviewable pull request. Automation must never commit directly to master.
 2. After integration, require all ordinary CI jobs to pass on the same master
-   commit, including the test matrix and Docker smoke test. A failed, cancelled
+   commit, including release tooling, the test matrix and Docker smoke test. A failed, cancelled
    or skipped required job blocks publication.
 3. Tag that verified commit and publish the wheel, source distribution (sdist)
    and SHA-256 checksums with the notes on GitHub Releases.
