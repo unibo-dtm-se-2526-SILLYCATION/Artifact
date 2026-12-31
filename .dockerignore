@@ -1,6 +1,7 @@
 # Allow only package inputs. Keep local state, credentials and Git history out.
 **
 !pyproject.toml
+!requirements.txt
 !poetry.lock
 !README.md
 !LICENSE

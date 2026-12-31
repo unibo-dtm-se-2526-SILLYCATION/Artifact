@@ -14,7 +14,7 @@ covers the upstream template only.
 without publishing packages to PyPI or creating GitHub Releases. Running
 the backend and tests locally requires no publishing credentials.
 
-## How to do stuff
+## Running Sillycation
 
 ### Run the complete application
 
@@ -72,62 +72,48 @@ signing key invalidates all outstanding tokens.
 
 ### Restore dev dependencies
 
-1. Install Poetry if you don't have it yet
-    ```bash
-    pip install -r requirements.txt
-    ```
+Use Python 3.11 or newer. CI tests Python 3.11–3.13. From the repository
+root, start outside the project's virtual environment and run:
 
-2. Install the project's dependencies
-    ```bash
-    poetry install
-    ```
+```bash
+python -m pip install -r requirements.txt
+poetry --version
+poetry install
+```
 
-### Run Tests
-  Execute the test suite using `pytest`:
-  ```bash
-  poetry run poe test
-  ```
+[requirements.txt](requirements.txt) pins Poetry 2.2.1 for local setup, CI
+and the Docker builder. Poetry manages the project environment in `.venv`
+and installs the application and development tools from `poetry.lock`.
 
-### Run Tests with Coverage
-  Execute the test suite with coverage reporting:
-  ```bash
-  poetry run poe coverage
-  ```
-  and generate a report with `poe coverage-report` or `poe coverage-html`
+## Development checks
 
+```bash
+poetry run poe compile
+poetry run poe static-checks
+poetry run poe format-check
+poetry run poe test
+```
 
-### Run Static Checks
-  Perform static code analysis using both `mypy` and `ruff`:
-  ```bash
-  poetry run poe static-checks
-  ```
+The static checks run Ruff and Mypy. To apply formatting, run
+`poetry run poe format`. To run pytest with coverage and generate reports:
 
-### Format Code
-  Format your code using `ruff`:
-  ```bash
-  poetry run poe format
-  ```
+```bash
+poetry run poe coverage
+poetry run poe coverage-report
+poetry run poe coverage-html
+```
 
-> Note: you can enter a Poetry shell via `poetry shell` to avoid prefixing commands with `poetry run`.
+Open `htmlcov/index.html` for line coverage. See the [acceptance results](docs/acceptance/README.md)
+and [traceability matrix](docs/acceptance/traceability-matrix.md) for functional scenarios.
 
-> Tests are automatically run in CI, on all pushes on all branches.
-> There, tests are executed on multiple OS (Win, Mac, Ubuntu) and on multiple Python versions.
+## Continuous integration and dependency updates
 
-## Automatic updates of dependencies (via Renovate)
+[GitHub Actions](.github/workflows/check.yml) runs preliminary checks and
+release tooling checks on pushes and pull requests. CI enforces 70% coverage
+for both application code and the overall suite. Pull requests, pushes to
+`master` and manual runs also exercise the compatibility matrix and Docker
+backend smoke test. See the [CI guide](docs/ci.md) for the full configuration.
 
-The project is configured to use [Renovate](https://docs.renovatebot.com/) to automatically open pull-requests
-to update dependencies declared in `pyproject.toml`.
-
-By default, Renovate will assign such pull-requests to the user who created the repository from this template.
-
-If the project has tests (which is the case for this template), Renovate will only merge such pull-requests
-if all tests pass.
-
-When some test fails, Renovate will leave a comment on the pull-request, so that you can fix the issue manually.
-
-To make Renovate work, you need to enable it for your repository.
-To do so, please follow the instruction at <https://docs.renovatebot.com/getting-started/installing-onboarding/#hosted-githubcom-app>
-
-Finally, please remember to enable PR auto-merging in your repository settings, otherwise Renovate will not be able to merge
-the pull-requests it opens, even if all tests pass.
-To do so, please follow the instructions available [here](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository#managing-auto-merge).
+[Renovate](renovate.json) is configured to assign dependency updates to
+`Camilla-Iocca` and request automerge. Operation depends on the GitHub App
+installation and repository permissions.

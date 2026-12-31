@@ -29,7 +29,6 @@ httpx = "^0.28.1"
 coverage = "^7.4.0"
 mypy = "^1.10.1"
 poethepoet = "^0.37.0"
-poetry = "^1.8.3"
 pytest = "^8.3.5"
 ruff = "^0.15.0"
 
