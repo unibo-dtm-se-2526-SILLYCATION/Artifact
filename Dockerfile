@@ -5,7 +5,8 @@ WORKDIR /app
 ENV POETRY_VIRTUALENVS_IN_PROJECT=true \
     POETRY_INSTALLER_RE_RESOLVE=false \
     POETRY_NO_INTERACTION=1
-RUN pip install --no-cache-dir poetry==2.2.1
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 COPY pyproject.toml poetry.lock ./
 RUN poetry install --only main --no-root
 COPY README.md LICENSE ./
