@@ -1,6 +1,6 @@
 # Acceptance testing
 
-The [traceability matrix](traceability-matrix.md) records the evidence available for all 24 functional requirements. **Acceptance testing remains open.** The [official specification](../requirements_specification_final.md) defines the criteria and takes precedence over these summaries. Sections 2–7 cover the 21 core requirements treated as MVP here. Section 8 identifies three optional extensions.
+The [traceability matrix](traceability-matrix.md) records the evidence available for all 24 functional requirements. **Manual browser acceptance remains open for NFR-08.** See [R6](#r6-integrated-acceptance). The [official specification](../requirements_specification_final.md) defines the criteria and takes precedence over these summaries. Sections 2–7 cover the 21 core requirements treated as MVP here. Section 8 identifies three optional extensions.
 
 ## Reading the matrix
 
@@ -8,8 +8,8 @@ Find an FR by ID. Its title links to the requirement and its Definition of Done 
 
 | Assessment | Count | Interpretation |
 | --- | ---: | --- |
-| PASS | 20 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
-| PARZIALE | 1 | FR-21 has specific gaps in the evidence or integration. |
+| PASS | 21 | Existing assertions and the recorded run support the functional behavior. An acceptance scenario may still need to be recorded or exercised through the public application. |
+| PARZIALE | 0 | All MVP requirements have functional evidence. |
 | N/A | 3 | FR-22–24 are optional and outside this MVP. Reassess them if implemented. |
 
 ### What was verified
@@ -67,20 +67,44 @@ For NFR-04, `poetry run poe coverage-report` reported 99% including tests (79 mi
 
 **FR-01–02.** The existing [registration tests](../../tests/integration/api/test_persistent_registration.py) check account persistence and duplicate rejection. The [authentication tests](../../tests/integration/api/test_http_authentication.py) check access to the caller's trips after login and restart, as well as missing, invalid and expired credentials. The matrix lists the individual cases.
 
-## Remaining backend work
+## R6 integrated acceptance
 
-**FR-21.** Agree on the dashboard data contract with Arianna before writing public integration scenarios. Compare membership, statuses and ranking after votes, completion and archival. Check denial for non-members.
+On 2026-12-31, the local suite passed all 1,264 tests on [fd5284d](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/commit/fd5284dd9907e44397fab717734dd9233fb097b5) in 140.50 s with one Starlette/AnyIO deprecation warning. Run `python -B -m pytest -p no:cacheprovider -q --tb=short` in the project environment. R1–R5 describe earlier revisions. The following observations supersede their open dashboard and browser notes.
 
-## NiceGUI and open decisions
+### FR-21 dashboard
 
-The following notes describe the historical acceptance runs. For the subsequent
-authenticated dashboard contract, NiceGUI scenarios and verification results,
-see the [integrated frontend checks](../frontend.md). The earlier runs and
-their evidence remain unchanged.
+**PASS.** A separate local scenario used the authenticated FastAPI app and temporary file-backed SQLite. Anonymous access returned 401 and an authenticated outsider received 403. A member saw the trip name and four participants. Only the author saw the private draft. After submission the member saw VOTING, then COMPLETED with a score of 4 after the eligible votes. The dashboard ranking matched the ranking endpoint. The member saw the same standings at completion and archival. Reopening the application on the same database returned the identical archived dashboard.
 
-For FR-21 the internal dashboard router has tests, but the public app at R1 returns 404 for `GET /api/v1/trips/{trip_id}/dashboard`. The public API offers `GET /api/v1/trips` and per-trip reads for `participants`, `episodes` and `ranking`. The [response models](../../sillycation/adapters/api/schemas/responses.py) expose IDs for participants and omit the description from the trip summary. Confirm the required display data with Arianna. The specification does not prescribe whether to combine reads or expose an aggregate endpoint.
+To repeat, use [active_group](../../tests/acceptance/test_episode_voting.py) with four players and the [draft helper](../../tests/integration/api/test_persistent_episode_workflow.py). Read `GET /api/v1/trips/{trip_id}/dashboard` as the second player after each transition. Edit and delete one private draft, then submit 20 episodes as the creator, rotating the protagonist across the group. Each of the other three players votes 4. Expect four first places at 20 points each. Complete and archive as creator, then reopen the app and compare the member response. This was an ad hoc check. The [automated UI workflow](../../tests/integration/test_frontend.py) also checks the archived dashboard.
 
-Once NiceGUI is available, follow NFR-08 on desktop and mobile-sized viewports. Check registration and login feedback, trip creation and joining, creator-only decisions, draft privacy, voting controls, status changes, scores, ties and read-only archive navigation. Confirm that FR-21 shows updated data to another member and excludes outsiders. Record both viewport results separately.
+### NFR-07 performance
+
+**PASS for the measured workload.** Windows, Python 3.11.9, FastAPI TestClient in process, SQLite, sequential requests in the scenario above. Wall time from request dispatch to response return using a monotonic performance counter, excluding client JSON parsing. All measured requests succeeded below 1,000 ms.
+
+| Operation | Requests | Median ms | Maximum ms |
+| --- | ---: | ---: | ---: |
+| Dashboard across states and restart | 29 | 17.49 | 25.09 |
+| Edit draft | 1 | 20.29 | 20.29 |
+| Delete draft | 1 | 16.88 | 16.88 |
+| Create episode | 20 | 19.27 | 22.08 |
+| Submit episode | 20 | 18.84 | 22.99 |
+| Vote | 60 | 20.64 | 91.38 |
+| Ranking with 20 episodes | 20 | 15.11 | 18.24 |
+| Complete trip | 1 | 20.58 | 20.58 |
+| Archive trip | 1 | 17.06 | 17.06 |
+
+Counting SELECT statements via SQLAlchemy's `before_cursor_execute` event gave 7 per member dashboard request at 0, 1 and 20 completed episodes. No per-episode query growth was observed. Single observations provide no variability estimate. These timings exclude network and browser rendering. See the [earlier loopback HTTP measurements](../frontend.md#earlier-browser-checks-and-local-performance) for comparison. Concurrent traffic and larger groups were outside this sample.
+
+### NFR-08 browser acceptance
+
+**PARTIAL.** Automated Chrome checks used two isolated sessions per viewport against local NiceGUI and FastAPI with temporary SQLite. Each run followed the [two-user walkthrough](../frontend.md#two-user-walkthrough). Both accounts registered and signed in. The creator made a same-day trip and shared the code. The requester was denied access until approval. The creator activated the trip, deleted one draft, edited and submitted another. The protagonist saw the voting restriction. The creator voted 4, saw 4/5, completed and archived the trip. The archived view showed no new-episode action.
+
+| Viewport | Automated result | Manual result |
+| --- | --- | --- |
+| Desktop 1280 × 900 | PASS, no document overflow at sampled checkpoints | Pending |
+| Mobile emulation 390 × 844 | PASS, no document overflow at sampled checkpoints | Pending |
+
+The automation opened some routes directly. Rejection, ties and restart were covered outside these browser runs. For manual acceptance, repeat the workflow using visible navigation at both widths. Submit an empty form and check readable validation feedback, verify names and states, select and confirm a vote, check the updated result from the other session and reopen the read-only archive. Record tester, revision, date, viewport, outcome and any reproduction steps separately for each run.
 
 ### Specification questions
 

@@ -2,7 +2,7 @@
 
 [Reading guide and remaining work](README.md) · [Official requirements](../requirements_specification_final.md)
 
-**20 PASS · 1 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
+**21 PASS · 0 PARZIALE · 3 N/A.** These are evidence assessments, not final acceptance results.
 Each heading and Definition of Done link opens the original wording at the audited revision.
 The criteria below summarize the required behavior. The linked tests address the automation clauses.
 Rule numbers refer to the [domain invariants and permission matrix](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L1274-L1371).
@@ -18,6 +18,13 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 **Run R4** · [Episode visibility and voting](README.md#r4-episode-visibility-and-voting) covers FR-09–16. FR-11 moves to functional PASS based on public reads across sessions and restarts, the existing rejection tests and inspection of the transient domain transition.
 
 **Run R5** · [Persistent ranking and ties](README.md#r5-persistent-ranking-and-ties) adds public API evidence for FR-16–18 and reuses the registration and authentication scenarios for FR-01–02.
+
+**Run R6** · [Integrated acceptance](README.md#r6-integrated-acceptance) on fd5284d supersedes earlier browser and dashboard gaps for the scenarios exercised.
+
+| Requirement | Assessment | Evidence |
+| --- | --- | --- |
+| NFR-07 | PASS for the measured workload | [API latency and query counts](README.md#nfr-07-performance) |
+| NFR-08 | PARZIALE | [Both automated viewports passed, manual checks pending](README.md#nfr-08-browser-acceptance) |
 
 ## [FR-01 — User Registration](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L24) — MVP · PASS
 
@@ -388,22 +395,19 @@ R1 references the recorded suite outcome and inspected assertions. R1 did not in
 - Public API + SQLite · [`test_persistent_trip_workflow.py::test_trip_lifecycle_permissions_and_persistence`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L57)
 - HTTP integration · [`test_episode_writes.py::test_game_writes_are_rejected_for_non_active_trip`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_episode_writes.py#L583)
 
-## [FR-21 — Trip Dashboard](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L711) — MVP · PARZIALE
+## [FR-21 — Trip Dashboard](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L711) — MVP · PASS
 
 | Field | Trace |
 | --- | --- |
 | [Definition of Done](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L733-L744) | Members see persisted trip details, status, participants, episodes, scores and updated ranking, including final and archived views. Test API and frontend. |
 | Rules | §15, INV-16 and INV-20 |
-| Use cases | [`GetTripDashboard`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_read_use_cases.py#L99), [`ListMyTrips`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L83), [`GetTripParticipants`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/trip_read_use_cases.py#L68), [`ListTripEpisodes`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/episode_read_use_cases.py#L87), [`GetParticipantRanking`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/sillycation/application/ranking_use_cases.py#L10) |
-| Workflow | NiceGUI trip overview and archive. Public reads listed in README. Aggregate route is internal. |
-| R1 · 240533a | Internal projections and access checks exist. The public authentication test expects 404 on the aggregate route. Public OpenAPI omits it. |
-| Gap | Coordinate the data contract with Arianna. Verify persisted updates, permissions, final and archived views through public API and browser. |
+| Use cases | [GetTripDashboard and ListTripEpisodes](../../sillycation/application/episode_read_use_cases.py), [RankingService](../../sillycation/domain/services.py) |
+| Workflow | Authenticated [GET /api/v1/trips/{trip_id}/dashboard](../../sillycation/adapters/api/routes/trip_reads.py), NiceGUI trip overview, ranking and archive. |
+| R6 · fd5284d | [Member access, draft privacy, voting, final and archived results after restart](README.md#fr-21-dashboard). The public route supersedes the internal-only implementation at R1. |
 
-- Application · [`test_episode_read_use_cases.py::test_dashboard_trip_data_history_and_immutability`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/unit/test_episode_read_use_cases.py#L197)
-- HTTP integration · [`test_trip_reads.py::test_episode_list_and_dashboard_preserve_draft_visibility_and_scores`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L207)
-- HTTP integration · [`test_trip_reads.py::test_non_member_cannot_spoof_identity_to_bypass_use_case_authorization`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_trip_reads.py#L232)
-- Public API + SQLite · [`test_http_authentication.py::test_real_login_reads_only_own_trips_and_survives_restart`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_http_authentication.py#L68)
-- Public API + SQLite · [`test_persistent_trip_workflow.py::test_public_openapi_exposes_the_vertical_slice_operations`](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/tests/integration/api/test_persistent_trip_workflow.py#L186)
+- [HTTP access checks](../../tests/integration/api/test_http_authentication.py)
+- [Dashboard visibility and scores](../../tests/integration/api/test_trip_reads.py)
+- [NiceGUI test_trip_workflow](../../tests/integration/test_frontend.py)
 
 ## [FR-22 — Episode Comments](https://github.com/unibo-dtm-se-2526-SILLYCATION/Artifact/blob/240533aea67dc8afcb9a6b545684a4a2a203c577/docs/requirements_specification_final.md#L750) — Optional extension · N/A
 
