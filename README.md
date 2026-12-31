@@ -16,6 +16,25 @@ the backend and tests locally requires no publishing credentials.
 
 ## How to do stuff
 
+### Run the complete application
+
+After installing the [development dependencies](#restore-dev-dependencies),
+run `poetry run python -m sillycation` from the repository root.
+Open [Sillycation](http://127.0.0.1:8080) and [Swagger UI](http://127.0.0.1:8000/docs).
+Ctrl+C stops both local servers. The launcher enables authentication, creates
+the SQLite schema on first use and generates a temporary JWT key if none is set.
+Data persists in `sillycation.db`. Sign in again after a restart.
+
+To connect only the UI to a running authenticated API, run
+`poetry run python -m sillycation.adapters.ui`. Set `SILLYCATION_API_URL`
+to a trusted API base URL if it differs from `http://127.0.0.1:8000/api/v1/`.
+Setting this variable also makes the combined launcher start only the UI.
+Use `SILLYCATION_UI_PORT` to change the local UI port.
+
+See the [frontend guide and checks](docs/frontend.md) for a two-user walkthrough,
+the [design rationale](docs/gui_design.md) for the interface and the
+[Compose guide](docs/docker.md#add-the-nicegui-frontend) for containerized use.
+
 ### Run the backend with Docker
 
 [Configure a local JWT key](docs/docker.md), then run `docker compose up --build -d --wait`

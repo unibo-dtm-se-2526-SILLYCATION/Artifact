@@ -11,7 +11,13 @@ from sillycation.domain.episode import Episode, EpisodeStatus
 from sillycation.domain.errors import NotAuthorized
 from sillycation.domain.identifiers import EpisodeId, TripId, UserId
 from sillycation.domain.services import RankingEntry, RankingService
-from sillycation.domain.trip import Participant, Trip, TripStatus
+from sillycation.domain.trip import (
+    JoinRequest,
+    JoinRequestStatus,
+    Participant,
+    Trip,
+    TripStatus,
+)
 from sillycation.domain.value_objects import TripPeriod
 
 
@@ -39,11 +45,23 @@ class DashboardTrip:
 
 
 @dataclass(frozen=True)
+class VoteProgress:
+    episode_id: EpisodeId
+    received: int
+    expected: int
+    has_voted: bool
+    can_vote: bool
+
+
+@dataclass(frozen=True)
 class TripDashboard:
     trip: DashboardTrip
     participants: tuple[Participant, ...]
     episodes: tuple[EpisodeSummary, ...]
     ranking: tuple[RankingEntry, ...]
+    voting: tuple[VoteProgress, ...] = ()
+    pending: tuple[JoinRequest, ...] = ()
+    transition_block: str | None = None
 
 
 def _load(
@@ -101,8 +119,42 @@ class GetTripDashboard:
         self._trips = trips
         self._episodes = episodes
 
-    def execute(self, *, trip_id: TripId, requested_by: UserId) -> TripDashboard:
+    def execute(
+        self, *, trip_id: TripId, requested_by: UserId, current_date: date | None = None
+    ) -> TripDashboard:
         trip, episodes = _load(self._trips, self._episodes, trip_id, requested_by)
+        today = current_date or date.today()
+        pending: tuple[JoinRequest, ...] = ()
+        block = None
+        if requested_by == trip.creator_id:
+            if trip.status is TripStatus.PLANNED:
+                pending = tuple(
+                    r
+                    for r in trip.join_requests
+                    if r.status is JoinRequestStatus.PENDING
+                )
+                block = trip.activation_block(today)
+            elif trip.status is TripStatus.ACTIVE:
+                # Other authors' drafts may prevent completion, but remain private.
+                unresolved = any(
+                    e.status is not EpisodeStatus.COMPLETED for e in episodes
+                )
+                block = trip.completion_block(today, unresolved)
+        expected = len(trip.participants) - 1
+        progress = tuple(
+            VoteProgress(
+                e.id,
+                len(e.votes),
+                expected,
+                e.has_vote_from(requested_by),
+                trip.status is TripStatus.ACTIVE
+                and e.status is EpisodeStatus.VOTING
+                and requested_by != e.protagonist_id
+                and not e.has_vote_from(requested_by),
+            )
+            for e in sorted(episodes, key=lambda item: item.id.value)
+            if e.status in (EpisodeStatus.VOTING, EpisodeStatus.COMPLETED)
+        )
         return TripDashboard(
             DashboardTrip(
                 trip.id,
@@ -115,4 +167,7 @@ class GetTripDashboard:
             tuple(sorted(trip.participants, key=lambda member: member.user_id.value)),
             _visible(episodes, requested_by),
             RankingService().calculate(trip, episodes),
+            progress,
+            pending,
+            block,
         )

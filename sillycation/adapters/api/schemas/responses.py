@@ -71,8 +71,20 @@ class RankingEntryResponse(BaseModel):
     position: int
 
 
+class VoteProgressResponse(BaseModel):
+    received: int
+    expected: int
+    has_voted: bool
+    can_vote: bool
+
+
 class TripDashboardResponse(BaseModel):
     trip: TripResponse
     participants: list[ParticipantResponse]
     episodes: list[EpisodeResponse]
     ranking: list[RankingEntryResponse]
+    viewer_id: str
+    usernames: dict[str, str]
+    voting: dict[str, VoteProgressResponse]
+    pending: list[JoinRequestResponse]
+    transition_block: str | None

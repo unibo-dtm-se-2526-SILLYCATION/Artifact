@@ -4,8 +4,25 @@ Run commands from the Artifact root with Docker Engine, the Compose plugin
 (with `up --wait` support) and Buildx available. The host needs a free
 loopback port and network access for the first build. Python 3 on the host
 is only used by the optional key generation example. The container runs
-the backend alone. NiceGUI deployment and the dashboard contract still
-need coordination with the frontend developer.
+the backend alone by default. An optional Compose file adds NiceGUI.
+
+## Add the NiceGUI frontend
+
+Follow [local configuration](#local-configuration) below first. From the
+repository root, use the same Compose files for startup and shutdown.
+
+```sh
+docker compose -f compose.yaml -f compose.frontend.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.frontend.yaml ps
+docker compose -f compose.yaml -f compose.frontend.yaml down
+```
+
+Open [NiceGUI](http://127.0.0.1:8080) after startup and before shutdown.
+The frontend uses the same image as the backend and calls
+`http://backend:8000/api/v1/` over the Compose network. Only the backend
+receives the signing key and mounts the SQLite volume. The frontend
+waits for the backend health check. Set `SILLYCATION_UI_HOST_PORT` to change
+the published UI port. The base file remains usable for backend-only smoke tests.
 
 ## Local configuration
 
@@ -171,5 +188,5 @@ leftovers. Never apply volume deletion to a personal project.
 
 This check covers the AMD64 backend only. Python on macOS ARM64 and
 emulated Linux ARM64 startup provide separate evidence. Native Linux
-ARM64 and the future NiceGUI deployment remain open. The Python timeout
+ARM64 remains open. See the [separate UI checks](frontend.md). The Python timeout
 from #53 remains unexplained. Release publication remains suspended.

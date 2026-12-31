@@ -209,11 +209,28 @@ class Trip:
         """Activate explicitly once the start date and minimum membership are met."""
         self._require_creator(requested_by)
         self._require_planned()
-        if current_date < self.period.start_date:
+        reason = self.activation_block(current_date)
+        if reason == "before_start":
             raise InvalidState("Trip cannot be activated before its start date")
-        if len(self._participants) < 2:
+        if reason == "missing_participants":
             raise InvalidState("Trip activation requires at least two participants")
         self._status = TripStatus.ACTIVE
+
+    def activation_block(self, current_date: date) -> str | None:
+        if current_date < self.period.start_date:
+            return "before_start"
+        if len(self._participants) < 2:
+            return "missing_participants"
+        return None
+
+    def completion_block(
+        self, current_date: date, has_unresolved_episodes: bool
+    ) -> str | None:
+        if current_date < self.period.end_date:
+            return "before_end"
+        if has_unresolved_episodes:
+            return "unresolved_episodes"
+        return None
 
     def complete(
         self,
@@ -226,9 +243,10 @@ class Trip:
         self._require_creator(requested_by)
         if self.status is not TripStatus.ACTIVE:
             raise InvalidState("Trip must be ACTIVE for completion")
-        if current_date < self.period.end_date:
+        reason = self.completion_block(current_date, has_unresolved_episodes)
+        if reason == "before_end":
             raise InvalidState("Trip cannot be completed before its end date")
-        if has_unresolved_episodes:
+        if reason == "unresolved_episodes":
             raise InvalidState("Trip cannot be completed with unresolved Episodes")
         self._status = TripStatus.COMPLETED
 

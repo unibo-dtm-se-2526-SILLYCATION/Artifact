@@ -1,0 +1,19 @@
+services:
+  frontend:
+    build: .
+    command: ["python", "-m", "sillycation.adapters.ui"]
+    environment:
+      SILLYCATION_UI_HOST: "0.0.0.0"
+      SILLYCATION_API_URL: http://backend:8000/api/v1/
+      NICEGUI_STORAGE_PATH: /tmp/.nicegui
+    ports:
+      - "127.0.0.1:${SILLYCATION_UI_HOST_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/accesso', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

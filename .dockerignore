@@ -6,6 +6,8 @@
 !LICENSE
 !sillycation/
 !sillycation/**/*.py
+!sillycation/adapters/ui/assets/*.css
+!sillycation/adapters/ui/assets/*.svg
 **/.venv/**
 **/venv/**
 **/__pycache__/**

@@ -23,6 +23,7 @@ from sillycation.application.ports.passwords import PasswordHasher
 from sillycation.application.ports.repositories import (
     EpisodeRepository,
     TripRepository,
+    UserDirectory,
     UserRepository,
 )
 from sillycation.application.ports.unit_of_work import UnitOfWork
@@ -83,6 +84,7 @@ def get_authenticated_user_id(
 @dataclass(frozen=True)
 class PersistenceDependencies:
     users: UserRepository
+    directory: UserDirectory
     trips: TripRepository
     episodes: EpisodeRepository
     unit_of_work_factory: Callable[[], UnitOfWork]
@@ -107,6 +109,10 @@ def get_episode_repository(request: Request) -> EpisodeRepository:
 
 def get_user_repository(request: Request) -> UserRepository:
     return _get_persistence(request).users
+
+
+def get_user_directory(request: Request) -> UserDirectory:
+    return _get_persistence(request).directory
 
 
 def get_unit_of_work_factory(request: Request) -> Callable[[], UnitOfWork]:

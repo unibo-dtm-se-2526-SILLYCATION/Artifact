@@ -110,9 +110,13 @@ def test_real_login_reads_only_own_trips_and_survives_restart(
         assert protected.status_code == 200
         assert [trip["id"] for trip in protected.json()] == ["Anna"]
         assert client.get(TRIPS, headers={"X-User-ID": anna}).status_code == 401
+        dashboard = client.get(TRIPS + "/Anna/dashboard", headers=bearer(token))
+        assert dashboard.status_code == 200
+        assert dashboard.json()["viewer_id"] == anna
+        assert dashboard.json()["usernames"] == {anna: "Anna"}
         assert (
-            client.get(TRIPS + "/Anna/dashboard", headers=bearer(token)).status_code
-            == 404
+            client.get(TRIPS + "/Luca/dashboard", headers=bearer(token)).status_code
+            == 403
         )
 
     with TestClient(create_app(auth_clock=clock)) as client:
