@@ -15,6 +15,12 @@ from sillycation.domain.user import User
 from sillycation.domain.value_objects import InvitationCode
 
 
+class UserDirectory(Protocol):
+    """Resolve public names for an already authorized set of identities."""
+
+    def usernames(self, identities: set[UserId]) -> dict[str, str]: ...
+
+
 class UserRepository(Protocol):
     """Registration and user lookup (domain model section 15.1)."""
 

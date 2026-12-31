@@ -222,7 +222,17 @@ def test_dashboard_trip_data_history_and_immutability(status):
     assert result.participants == tuple(
         Participant(trip.id, u) for u in (AUTHOR, CREATOR, HERO, OTHER)
     )
-    assert set(asdict(result)) == {"trip", "participants", "episodes", "ranking"}
+    assert set(asdict(result)) == {
+        "trip",
+        "participants",
+        "episodes",
+        "ranking",
+        "voting",
+        "pending",
+        "transition_block",
+    }
+    assert result.pending == ()
+    assert result.transition_block is None
     for obj, field in (
         (result, "trip"),
         (result.trip, "name"),

@@ -20,6 +20,7 @@ from sillycation.adapters.api.schemas.responses import (
     TripDashboardResponse,
     TripResponse,
     TripSummaryResponse,
+    VoteProgressResponse,
 )
 from sillycation.application.episode_read_use_cases import (
     DashboardTrip,
@@ -107,8 +108,23 @@ def ranking_entry_response(entry: RankingEntry) -> RankingEntryResponse:
     )
 
 
-def dashboard_response(dashboard: TripDashboard) -> TripDashboardResponse:
+def dashboard_response(
+    dashboard: TripDashboard, viewer: UserId, usernames: dict[str, str]
+) -> TripDashboardResponse:
     return TripDashboardResponse(
+        viewer_id=viewer.value,
+        usernames=usernames,
+        pending=[join_request_response(item) for item in dashboard.pending],
+        transition_block=dashboard.transition_block,
+        voting={
+            item.episode_id.value: VoteProgressResponse(
+                received=item.received,
+                expected=item.expected,
+                has_voted=item.has_voted,
+                can_vote=item.can_vote,
+            )
+            for item in dashboard.voting
+        },
         trip=trip_response(dashboard.trip),
         participants=[participant_response(item) for item in dashboard.participants],
         episodes=[episode_response(item) for item in dashboard.episodes],

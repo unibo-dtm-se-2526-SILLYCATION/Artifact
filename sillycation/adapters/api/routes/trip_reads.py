@@ -1,11 +1,14 @@
 """Trip reads whose permissions are enforced by the existing use cases."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
 from sillycation.adapters.api.dependencies import (
     get_authenticated_user_id,
+    get_current_date,
+    get_user_directory,
     get_list_my_trips,
     get_participant_ranking,
     get_pending_join_requests,
@@ -38,6 +41,7 @@ from sillycation.application.episode_read_use_cases import (
     ListTripEpisodes,
 )
 from sillycation.application.ranking_use_cases import GetParticipantRanking
+from sillycation.application.ports.repositories import UserDirectory
 from sillycation.application.trip_read_use_cases import (
     GetPendingJoinRequests,
     GetTripInvitationCode,
@@ -48,13 +52,7 @@ from sillycation.domain.identifiers import TripId, UserId
 
 # Run the gate before constructing any use case/repository, even if a future
 # handler inadvertently omits the identity argument. FastAPI caches it per request.
-public_router = APIRouter(
-    prefix="/trips",
-    tags=["trips"],
-    dependencies=[Depends(get_authenticated_user_id)],
-    responses={401: BEARER_UNAUTHORIZED},
-)
-episode_reads_router = APIRouter(
+router = APIRouter(
     prefix="/trips",
     tags=["trips"],
     dependencies=[Depends(get_authenticated_user_id)],
@@ -63,7 +61,7 @@ episode_reads_router = APIRouter(
 AuthenticatedUserId = Annotated[UserId, Depends(get_authenticated_user_id)]
 
 
-@public_router.get(
+@router.get(
     "",
     response_model=list[TripSummaryResponse],
     responses=error_responses(),
@@ -79,7 +77,7 @@ def list_my_trips(
     ]
 
 
-@public_router.get(
+@router.get(
     "/{trip_id}/invitation-code",
     response_model=InvitationCodeResponse,
     responses=error_responses("not_authorized", "not_found"),
@@ -94,7 +92,7 @@ def read_invitation_code(
     )
 
 
-@public_router.get(
+@router.get(
     "/{trip_id}/join-requests",
     response_model=list[JoinRequestResponse],
     responses=error_responses("not_authorized", "not_found"),
@@ -110,7 +108,7 @@ def read_pending_join_requests(
     ]
 
 
-@public_router.get(
+@router.get(
     "/{trip_id}/participants",
     response_model=list[ParticipantResponse],
     responses=error_responses("not_authorized", "not_found"),
@@ -126,7 +124,7 @@ def read_participants(
     ]
 
 
-@episode_reads_router.get(
+@router.get(
     "/{trip_id}/episodes",
     response_model=list[EpisodeResponse],
     responses=error_responses("not_authorized", "not_found"),
@@ -142,7 +140,7 @@ def read_episodes(
     ]
 
 
-@episode_reads_router.get(
+@router.get(
     "/{trip_id}/ranking",
     response_model=list[RankingEntryResponse],
     responses=error_responses("not_authorized", "not_found", "invalid_data"),
@@ -158,14 +156,7 @@ def read_ranking(
     ]
 
 
-_dashboard_router = APIRouter(
-    prefix="/trips",
-    tags=["trips"],
-    dependencies=[Depends(get_authenticated_user_id)],
-)
-
-
-@_dashboard_router.get(
+@router.get(
     "/{trip_id}/dashboard",
     response_model=TripDashboardResponse,
     responses=error_responses("not_authorized", "not_found", "invalid_data"),
@@ -174,13 +165,13 @@ def read_dashboard(
     trip_id: str,
     actor: AuthenticatedUserId,
     use_case: Annotated[GetTripDashboard, Depends(get_trip_dashboard)],
+    directory: Annotated[UserDirectory, Depends(get_user_directory)],
+    current_date: Annotated[date, Depends(get_current_date)],
 ) -> TripDashboardResponse:
-    return dashboard_response(
-        use_case.execute(trip_id=TripId(trip_id), requested_by=actor)
+    """Return only this participant's visible episodes and voting progress."""
+    dashboard = use_case.execute(
+        trip_id=TripId(trip_id), requested_by=actor, current_date=current_date
     )
-
-
-router = APIRouter()
-router.include_router(public_router)
-router.include_router(episode_reads_router)
-router.include_router(_dashboard_router)
+    identities = {item.user_id for item in dashboard.participants}
+    identities.update(item.user_id for item in dashboard.pending)
+    return dashboard_response(dashboard, actor, directory.usernames(identities))

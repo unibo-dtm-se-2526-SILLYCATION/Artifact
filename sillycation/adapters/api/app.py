@@ -17,10 +17,7 @@ from sillycation.adapters.api.jwt_tokens import JwtTokens
 from sillycation.adapters.api.router import router
 from sillycation.adapters.api.routes.auth import router as auth_router
 from sillycation.adapters.api.routes.episodes import router as episode_writes_router
-from sillycation.adapters.api.routes.trip_reads import episode_reads_router
-from sillycation.adapters.api.routes.trip_reads import (
-    public_router as trip_reads_router,
-)
+from sillycation.adapters.api.routes.trip_reads import router as trip_reads_router
 from sillycation.adapters.api.routes.trips import router as trip_writes_router
 from sillycation.adapters.api.routes.users import router as users_router
 from sillycation.adapters.passwords import Argon2PasswordHasher
@@ -76,8 +73,10 @@ def create_app(
                 if tokens is not None
                 else None
             )
+            users = SqlAlchemyUserRepository(engine)
             app.state.persistence = PersistenceDependencies(
-                users=SqlAlchemyUserRepository(engine),
+                users=users,
+                directory=users,
                 trips=SqlAlchemyTripRepository(engine),
                 episodes=SqlAlchemyEpisodeRepository(engine),
                 unit_of_work_factory=partial(SqliteUnitOfWork, engine),
@@ -103,6 +102,5 @@ def create_app(
         app.include_router(auth_router, prefix=router.prefix)
         app.include_router(trip_reads_router, prefix=router.prefix)
         app.include_router(trip_writes_router, prefix=router.prefix)
-        app.include_router(episode_reads_router, prefix=router.prefix)
         app.include_router(episode_writes_router, prefix=router.prefix)
     return app

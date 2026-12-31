@@ -68,6 +68,35 @@ def assert_final_results(client, trip, episode, headers, expected_rank):
     ]
 
 
+def test_dashboard_respects_membership_drafts_and_vote_privacy(clock) -> None:
+    with TestClient(create_app(auth_clock=clock)) as client:
+        trip, (owner, anna), (subject, luca), (_, sara) = active_trip(client)
+        path = f"{trip}/dashboard"
+        _, episode = draft(client, trip, anna, subject)
+        private = client.get(path, headers=luca).json()
+        assert private["episodes"] == [] and private["voting"] == {}
+        assert (
+            client.get(path, headers=anna).json()["transition_block"]
+            == "unresolved_episodes"
+        )
+        client.post(f"{episode}/submit", headers=anna)
+        client.post(f"{episode}/votes", headers=anna, json={"value": 4})
+        for actor, voted, allowed in (
+            (anna, True, False),
+            (luca, False, False),
+            (sara, False, True),
+        ):
+            data = client.get(path, headers=actor).json()
+            assert data["usernames"][owner] == "anna"
+            assert data["episodes"][0]["score"] is None
+            assert data["voting"][episode.split("/")[-1]] == {
+                "received": 1,
+                "expected": 2,
+                "has_voted": voted,
+                "can_vote": allowed,
+            }
+
+
 def test_complete_public_vertical_slice_survives_restart(clock) -> None:
     with TestClient(create_app(auth_clock=clock)) as client:
         trip, (anna_id, anna), (luca_id, luca), (sara_id, sara) = active_trip(client)

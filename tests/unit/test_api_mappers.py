@@ -117,7 +117,11 @@ def test_dashboard_maps_authorized_projection_without_recomputing_it(status) -> 
     # The application has already selected visible episodes and computed ranking.
     ranking = RankingEntry(USER, Fraction(0), 1)
     dashboard = TripDashboard(trip, (Participant(TRIP, USER),), (), (ranking,))
-    result = dashboard_response(dashboard).model_dump(mode="json")
+    result = dashboard_response(dashboard, USER, {USER.value: "Anna"}).model_dump(
+        mode="json"
+    )
+    assert result["viewer_id"] == USER.value
+    assert result["usernames"] == {USER.value: "Anna"}
     assert result["trip"]["status"] == status.value
     assert result["trip"]["description"] == "Details"
     assert result["participants"] == [

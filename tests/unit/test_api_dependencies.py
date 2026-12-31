@@ -95,7 +95,9 @@ def test_fastapi_can_override_repository_dependencies_per_application(tmp_path) 
         use_case: Annotated[GetTripDashboard, Depends(get_trip_dashboard)],
     ) -> TripDashboardResponse:
         return dashboard_response(
-            use_case.execute(trip_id=trip.id, requested_by=trip.creator_id)
+            use_case.execute(trip_id=trip.id, requested_by=trip.creator_id),
+            trip.creator_id,
+            {trip.creator_id.value: "Ada"},
         )
 
     app.dependency_overrides[get_trip_repository] = lambda: trips
@@ -123,7 +125,9 @@ def test_fastapi_can_override_an_entire_use_case(tmp_path) -> None:
         dependency: Annotated[GetTripDashboard, Depends(get_trip_dashboard)],
     ) -> TripDashboardResponse:
         return dashboard_response(
-            dependency.execute(trip_id=trip.id, requested_by=trip.creator_id)
+            dependency.execute(trip_id=trip.id, requested_by=trip.creator_id),
+            trip.creator_id,
+            {trip.creator_id.value: "Ada"},
         )
 
     # Overriding the use case bypasses its repository dependencies.

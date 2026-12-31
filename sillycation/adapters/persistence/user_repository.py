@@ -43,6 +43,13 @@ class SqlAlchemyUserRepository:
     def get_by_id(self, user_id: UserId) -> Optional[User]:
         return self._find(users.c.id == user_id.value)
 
+    def usernames(self, identities: set[UserId]) -> dict[str, str]:
+        statement = select(users.c.id, users.c.username).where(
+            users.c.id.in_([identity.value for identity in identities])
+        )
+        with self._context.connect() as connection:
+            return {row.id: row.username for row in connection.execute(statement)}
+
     def get_by_username(self, username: str) -> Optional[User]:
         return self._find(users.c.username == username)
 

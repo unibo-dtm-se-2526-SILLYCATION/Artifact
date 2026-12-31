@@ -241,6 +241,7 @@ def test_only_pertinent_statuses_and_application_examples_are_documented(
             "/api/v1/trips/{trip_id}/participants",
             "/api/v1/trips/{trip_id}/episodes",
             "/api/v1/trips/{trip_id}/ranking",
+            "/api/v1/trips/{trip_id}/dashboard",
         }
     ) or (provider is deps.get_transactional_commands and path != "/api/v1/users"):
         expected.add("401")

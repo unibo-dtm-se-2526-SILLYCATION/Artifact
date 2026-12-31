@@ -81,6 +81,12 @@ def test_trip_lifecycle_permissions_and_persistence(clock) -> None:
         )
         assert client.post(rejection, headers=outsider).status_code == 403
         assert client.post(approval, headers=owner).json()["status"] == "APPROVED"
+        creator_view = client.get(f"{path}/dashboard", headers=owner).json()
+        member_view = client.get(f"{path}/dashboard", headers=member).json()
+        assert creator_view["pending"] == [declined]
+        assert outsider_id in creator_view["usernames"]
+        assert member_view["pending"] == []
+        assert outsider_id not in member_view["usernames"]
         assert client.post(rejection, headers=owner).json()["status"] == "REJECTED"
         assert client.get(f"{path}/join-requests", headers=owner).json() == []
         assert client.get(f"{path}/invitation-code", headers=member).status_code == 403
@@ -192,6 +198,7 @@ def test_public_openapi_exposes_the_vertical_slice_operations(clock) -> None:
         JOIN: {"post"},
         f"{TRIPS}/{{trip_id}}/episodes": {"get", "post"},
         f"{TRIPS}/{{trip_id}}/ranking": {"get"},
+        f"{TRIPS}/{{trip_id}}/dashboard": {"get"},
         "/api/v1/episodes/{episode_id}": {"put", "delete"},
         "/api/v1/episodes/{episode_id}/submit": {"post"},
         "/api/v1/episodes/{episode_id}/votes": {"post"},
