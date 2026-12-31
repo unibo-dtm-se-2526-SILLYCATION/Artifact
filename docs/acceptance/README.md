@@ -73,6 +73,11 @@ For NFR-04, `poetry run poe coverage-report` reported 99% including tests (79 mi
 
 ## NiceGUI and open decisions
 
+The following notes describe the historical acceptance runs. For the subsequent
+authenticated dashboard contract, NiceGUI scenarios and verification results,
+see the [integrated frontend checks](../frontend.md). The earlier runs and
+their evidence remain unchanged.
+
 For FR-21 the internal dashboard router has tests, but the public app at R1 returns 404 for `GET /api/v1/trips/{trip_id}/dashboard`. The public API offers `GET /api/v1/trips` and per-trip reads for `participants`, `episodes` and `ranking`. The [response models](../../sillycation/adapters/api/schemas/responses.py) expose IDs for participants and omit the description from the trip summary. Confirm the required display data with Arianna. The specification does not prescribe whether to combine reads or expose an aggregate endpoint.
 
 Once NiceGUI is available, follow NFR-08 on desktop and mobile-sized viewports. Check registration and login feedback, trip creation and joining, creator-only decisions, draft privacy, voting controls, status changes, scores, ties and read-only archive navigation. Confirm that FR-21 shows updated data to another member and excludes outsiders. Record both viewport results separately.
