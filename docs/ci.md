@@ -11,9 +11,9 @@ default open, reopen and synchronize events.
 | Event | Core CI | Additional jobs | Total jobs |
 | --- | --- | --- | --- |
 | Push outside master | Yes | Release tooling | 2 |
-| Pull request | Yes | Release tooling + ordinary matrix + Docker | 7 |
-| Push to master | Yes | Release tooling + ordinary matrix + Docker | 7 |
-| Manual CI dispatch | Yes | Release tooling + ordinary matrix + Docker | 7 |
+| Pull request | Yes | Release tooling + ordinary matrix + Docker + distributions | 8 |
+| Push to master | Yes | Release tooling + ordinary matrix + Docker + distributions | 8 |
+| Manual CI dispatch | Yes | Release tooling + ordinary matrix + Docker + distributions | 8 |
 | Weekly or manual extended compatibility | No | Extended matrix | 10 |
 
 Core CI (Preliminary Checks) uses Ubuntu 24.04 and Python 3.13 with
@@ -43,7 +43,7 @@ A failure fails CI. It has no publication credentials or deployment step.
 See [release tests](release.md#release-tests) for local reproduction.
 
 Job counts assume Core passes. A branch push with an open PR can trigger
-two runs (two plus seven jobs). Extended compatibility is independent.
+two runs (two plus eight jobs). Extended compatibility is independent.
 
 Only revisions of the same PR share a concurrency group. A newer run
 may replace a pending revision and cancel the running one. Event names
@@ -65,6 +65,24 @@ remain relevant when assessing [runner availability](https://docs.github.com/en/
 Both workflows verify Poetry 2.2.1 from requirements.txt, disable
 installer re-resolution and checkout credential persistence, and grant
 only contents read access. Neither calls deploy.
+
+## Python Distribution Checks
+
+This independent job runs on pull requests, master pushes and manual CI
+dispatches. It uses Ubuntu 24.04, Python 3.13 and Poetry 2.2.1, with a
+25-minute limit, read-only contents access and no persisted checkout
+credentials. It runs the negative cases, builds and installs both formats,
+checks the running services and verifies SHA-256 sums. See the
+[local distribution checks](release.md#python-distribution-checks).
+
+After all these steps succeed, Actions retains the wheel, source tarball
+and `SHA256SUMS` for 14 days under
+`python-distributions-<sha>-<run_id>-<run_attempt>`. A PR build uses the
+GitHub merge ref SHA. Download the archive from that run, unpack it into
+a fresh directory and run `sha256sum -c SHA256SUMS` there (on macOS,
+`shasum -a 256 -c SHA256SUMS`). Check the run and revision independently:
+checksums detect damage but do not authenticate the producer. This job
+has no deploy dependency, publishing credentials or release permissions.
 
 ## Coverage and artifacts
 
