@@ -39,7 +39,13 @@ It uses Ubuntu 24.04, read-only contents access, checkout without persisted
 credentials, Node 26.15.1 and npm 11.21.3. The ten-minute job checks engine
 versions, installs the lockfile with scripts disabled and strict engine and
 peer checks, validates the configuration and runs `npm run test:release`.
-A failure fails CI. It has no publication credentials or deployment step.
+The same job sets up Python 3.13 and Poetry from requirements.txt in a
+temporary environment. It passes that interpreter as `RELEASE_PYTHON`.
+Candidate scenarios use synthetic repositories, local bare remotes and
+simulated GitHub responses. They build and inspect a candidate wheel and
+sdist. Installation checks on the actual revision stay in the distribution
+job. CI never prepares a real candidate. A failure fails CI. The job has
+no publication credentials or deployment step.
 See [release tests](release.md#release-tests) for local reproduction.
 
 Job counts assume Core passes. A branch push with an open PR can trigger

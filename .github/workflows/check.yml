@@ -33,7 +33,16 @@ jobs:
           test "$(npm --version)" = "$(node -p 'require("./package.json").engines.npm')"
           npm ci --ignore-scripts --engine-strict --strict-peer-deps --no-audit
           npm ls --all
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install pinned Poetry for candidate simulations
+        run: |
+          python -m venv "$RUNNER_TEMP/review-tools"
+          "$RUNNER_TEMP/review-tools/bin/python" -m pip install -r requirements.txt
       - name: Validate release configuration and run isolated simulations
+        env:
+          RELEASE_PYTHON: ${{ runner.temp }}/review-tools/bin/python
         run: |
           node --check release.config.mjs
           npm run test:release

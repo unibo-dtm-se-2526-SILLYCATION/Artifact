@@ -4,7 +4,7 @@
 
 Sillycation has no official releases yet. Publication is [suspended](ci.md#publication-pause).
 The [changelog](../CHANGELOG.md) covers Sillycation only. The tooling can analyze commits and render Markdown notes in memory.
-Ordinary CI runs the isolated test suite. Release preparation and publication remain pending.
+Ordinary CI runs the isolated test suite. Candidate preparation is manual to trigger. Publication remains suspended.
 
 ## Application version and HTTP contract
 
@@ -98,6 +98,7 @@ and unpacked under `~/Developer/.tools`. This subshell keeps PATH changes local.
 (
   set -e
   export PATH="$HOME/Developer/.tools/node-v26.15.1-darwin-x64/bin:$PATH"
+  export RELEASE_PYTHON="$HOME/Developer/.tools/poetry-2.2.1/bin/python"
   npm ci --ignore-scripts --engine-strict --strict-peer-deps
   npm ls --all
   npm audit
@@ -122,7 +123,7 @@ therefore stops when no previous release exists. It also rejects mismatched
 tags and unsupported version formats. Only stable-format numeric triples
 (including 0.x.y) are handled at this stage.
 
-Step 22.6 must prepare the initial candidate separately. Confirm there is
+The bootstrap path prepares the initial candidate separately. Confirm there is
 no prior release, read the approved `0.1.0` from Poetry and select
 `0f88edc7628be7a7f18b6b29ca571357a89fec2e..HEAD` on the reviewed history.
 That excludes both the template snapshot and its initialization. Pass the
@@ -137,7 +138,58 @@ Subsequent analysis uses the last reachable release tag and its version.
 Use core's normal increment calculation for those releases. Promotion to
 `1.0.0` needs a separately approved candidate following the same review and
 CI process. Once published, its tag activates stable breaking-change rules.
-Neither the bootstrap nor promotion is automated yet.
+
+### Reviewing a candidate
+
+Use a full checkout at the repository root with the canonical HTTPS origin,
+current local master and all published tags. Set `RELEASE_PYTHON` to the
+absolute path of the Python 3.13 interpreter containing Poetry 2.2.1.
+[The planner](../tooling/release/review.mjs) defaults to preview. It reads
+local Git and anonymous public GitHub API snapshots. It needs no token.
+Missing access, rate limits, mismatched master, divergent first-parent
+history, unmatched tags and public releases, prereleases and competing
+release branches or PRs block preparation. Check private drafts separately
+as anonymous requests cannot see them. Reserve the `release/` namespace.
+
+Future bootstrap example, **only after authorization**:
+
+```sh
+npm run release:preview -- --bootstrap
+# Copy the full base SHA from the JSON and review the proposed notes.
+base='<reviewed master SHA>'
+git switch -c release/v0.1.0 "$base"
+npm run release:prepare -- --bootstrap --base="$base" --candidate=0.1.0
+git diff
+npm run release:verify -- --bootstrap --base="$base" --candidate=0.1.0
+```
+
+For ordinary releases omit `--bootstrap` everywhere and substitute the
+proposed version. No qualifying change means an empty preview and no
+writes. For separately approved stabilization replace the flag with
+`--promote=1.0.0` throughout. Humans must assess MVP readiness.
+
+Preview requires clean master and leaves no persistent files. The ordinary
+path runs core only against a disposable file-backed bare remote. The
+existing notes hook renders the selected interval with GitHub links.
+Preparation stages nothing. Poetry edits a scratch copy and the planner
+allows only the exact version substitution. Bootstrap keeps that file
+unchanged. The initial changelog must match its approved digest. Later
+changelogs must match the latest published tag with headings in descending
+order. Keep Unreleased empty. New notes replace the initial placeholder
+or precede the existing history. The comparison ends at the reviewed SHA.
+“Prepared from” records provenance. Publication dates belong to the future
+publisher. Review breaking changes, links and generated text manually.
+
+The JSON supplies branch, base, version, title and PR body. Use the title
+`chore(release): prepare vX.Y.Z` for one signed commit and the PR to master.
+Verify again from that clean commit before integration. Verification accepts
+the matching remote branch and open PR at that SHA. Check their ownership,
+base and description manually. An identical unstaged preparation is a no-op.
+Other changes, including staged edits, block verification. Remote checks
+cannot lock master. If it advances, stop and regenerate from the new base
+after resolving any old candidate. Avoid concurrent local writers. Require
+all ordinary CI jobs, including distribution verification, and human review.
+No command commits, pushes, opens a PR, creates a tag or publishes.
 
 ## Release tests
 
@@ -179,10 +231,14 @@ publication plugin. This is potential release data only. Temporary fixtures
 are removed in finally blocks, including after errors. A negative test
 exercises cleanup explicitly.
 
-These simulations do not validate hosted access, real publication, automatic
-selection of the first interval, promotion, or writing the changelog.
-The file URL used by the engine cannot produce meaningful hosted web links.
-The separate notes tests verify those links without network access.
+Run `npm run test:review` for the [candidate scenarios](../tooling/release/review.test.mjs)
+alone. Synthetic second commits stand in for the reviewed boundary. Mocked
+public snapshots allow stale-master and conflicting PR tests without hosted
+access. Tests also cover rollback, repeatability and inspection of a patch
+wheel and sdist. For the extended local check use
+`REVIEW_INSTALL=1 npm run test:review`. This explicitly enables the existing
+distribution check with pip dependency resolution, isolated installs and
+loopback smoke tests. Hosted publication is outside these simulations.
 
 ## Python distribution checks
 
