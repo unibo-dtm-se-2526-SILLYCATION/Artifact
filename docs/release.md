@@ -184,6 +184,67 @@ selection of the first interval, promotion, or writing the changelog.
 The file URL used by the engine cannot produce meaningful hosted web links.
 The separate notes tests verify those links without network access.
 
+## Python distribution checks
+
+Run from a clean Git checkout on Linux or macOS with Python 3.13 and
+Poetry 2.2.1. Use the Python interpreter containing Poetry and its
+bundled Poetry Core for these commands. For example, with a fresh
+temporary tooling environment:
+
+```sh
+work=$(mktemp -d)
+python3.13 -m venv "$work/tools"
+"$work/tools/bin/python" -m pip install -r requirements.txt
+"$work/tools/bin/poetry" check --lock
+"$work/tools/bin/python" scripts/distribution_cases.py
+"$work/tools/bin/python" scripts/check_distribution.py "$work/packages"
+(cd "$work/packages" && shasum -a 256 -c SHA256SUMS)
+```
+
+Choose a new output directory. The checker removes its temporary builds,
+two runtime environments and SQLite databases on exit. Keep the three output
+files as needed and dispose of the separate tooling environment afterwards.
+For a build alone, use `poetry build` (defaults to `dist/`).
+
+* Poetry builds one pure Python wheel (`py3-none-any`) and one source
+  distribution (`.tar.gz`). Python constraints still apply. The wheel
+  includes the license, embedded README and distribution metadata. The
+  sdist includes README, LICENSE, pyproject.toml and PKG-INFO. Both must
+  contain the tracked Python modules and the three UI assets byte for byte.
+  There are no console scripts. Launchers use `python -m`.
+* The check compares name, version, summary, author, license, Python range
+  and runtime dependencies against project metadata. Poetry Core 2.2.1
+  serializes the first author entry only. One collective Author field
+  preserves the three names in order without shipping contact addresses.
+  The Apache-2.0 identifier preserves the existing Apache license.
+* Only expected regular files are accepted before extracting the sdist.
+  Paths outside the manifest, duplicate names, links, altered sources and
+  invalid wheel RECORD hashes fail the check. A heuristic scan flags common
+  private keys, tokens, credentials, email addresses and local paths. It
+  cannot establish the absence of all secrets or personal data. Inspect
+  sources before committing. Never add generated archives to Git.
+* The extracted sdist builds a second wheel through Poetry. All unpacked
+  wheel members must match. Whole-wheel byte equality is reported separately:
+  archive timestamps or compression can differ. This is a functional
+  round trip, not a guarantee of byte reproducibility across machines.
+* Each wheel gets a fresh virtual environment outside the checkout.
+  Ordinary pip resolution needs index access and selects compatible runtime
+  versions from wheel metadata. It does not read poetry.lock. In contrast,
+  Docker installs the locked main group before installing its wheel without
+  dependency resolution. Neither archive freezes the entire dependency tree.
+* Each isolated interpreter runs pip check and verifies imports from
+  site-packages, installed version and non-editable origin. On loopback,
+  the probe checks OpenAPI, anonymous rejection, registration, login, trip
+  creation, authenticated dashboard and persistence after an API restart.
+  It starts `python -m sillycation` in external API mode against that server
+  on a dedicated port, fetches the sign-in page, compares CSS and SVG bytes,
+  and authenticates with the installed UI client. This avoids reserving
+  port 8000 in CI. It does not replace manual desktop/mobile acceptance.
+
+[CI retention](ci.md#python-distribution-checks) is temporary. Verification
+and storage create neither a GitHub Release nor a package registry upload.
+Both publication paths remain suspended.
+
 ## Planned release process
 
 1. Prepare the version, changelog and release notes from actual changes in a

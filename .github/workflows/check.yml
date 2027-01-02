@@ -161,3 +161,35 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -u scripts/docker_smoke_test.py
+
+  python-distribution:
+    name: Python Distribution Checks
+    if: github.event_name != 'push' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Validate distribution tooling and rejection cases
+        run: |
+          python -m pip install -r requirements.txt
+          test "$(poetry --version)" = "Poetry (version 2.2.1)"
+          poetry check --lock
+          python scripts/distribution_cases.py
+      - name: Verify both installed packages
+        run: |
+          python -u scripts/check_distribution.py "$RUNNER_TEMP/packages"
+          cd "$RUNNER_TEMP/packages"
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-distributions-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+          retention-days: 14
